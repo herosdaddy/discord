@@ -46,11 +46,12 @@ body.demo{--gold:#7ee0d3;--gold2:#1f8f84}
 .cur-switch button{background:#0e141c;border:0;color:var(--dim);padding:6px 9px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;transition:.18s}
 .cur-switch button:hover{color:var(--txt)}
 .cur-switch button.on{background:#243040;color:var(--txt)}
-.bal{display:flex;flex-direction:column;line-height:1.12;text-align:right;font-size:12px;min-width:80px;cursor:pointer}
+.bal{display:flex;flex-direction:column;line-height:1.12;text-align:right;font-size:12px;min-width:80px;cursor:pointer;user-select:none}
+.bal:hover b{text-decoration:underline dotted}
 .bal b{color:var(--gold);font-size:13px;font-variant-numeric:tabular-nums}
 .bal small{color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums}
 .bal small.ok{color:var(--green);font-weight:700}
-.bal small.err{color:#ff8d9a}
+.bal small.err{color:#e0a06a}
 .walletwrap{position:relative}
 .wmenu{position:absolute;top:calc(100% + 7px);right:0;background:#0c131b;border:1px solid var(--line);border-radius:11px;padding:5px;display:flex;flex-direction:column;min-width:172px;box-shadow:0 20px 44px -20px #000;z-index:50;animation:fade .18s}
 .wmenu button{background:none;border:0;color:var(--txt);text-align:left;padding:8px 10px;border-radius:7px;font:inherit;font-size:12.5px;cursor:pointer}
@@ -439,7 +440,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
   </div>
   <hr>
   <div class="dtitle">Netzwerk-Endpunkte</div>
-  <p class="hint">Der erste erreichbare wird automatisch genutzt. Für Dauerbetrieb eigenen RPC eintragen.</p>
+  <p class="hint">Der erste erreichbare wird genutzt. Für Dauerbetrieb eigenen RPC eintragen.</p>
   <div id="rpcList"></div>
   <button class="btn ghost sm" id="rpcTest">Endpunkte testen</button>
   <label>Eigener RPC (leer = automatisch)
@@ -449,6 +450,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
   <hr>
   <label>Haus-Adresse (muss deiner Phantom-Adresse entsprechen)</label>
   <div class="mono addr" id="houseAddr">wird abgeleitet…</div>
+  <button class="btn ghost sm" id="houseRetry">Erneut ableiten</button>
 </aside>
 
 <div class="toasts" id="toasts"></div>
@@ -499,7 +501,7 @@ function winPop(txt){ const d=document.createElement('div'); d.className='winpop
 function flash(kind){ const f=$('#flash'); f.className='flash'; void f.offsetWidth; f.classList.add(kind); }
 
 const B58="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-function b58d(s){const out=[0];for(const ch of s){let c=B58.indexOf(ch);if(c<0)throw new Error('base58');for(let j=0;j<out.length;j++){c+=out[j]*58;out[j]=c&255;c>>=8;}while(c){out.push(c&255);c>>=8;}}for(let i=0;i<s.length&&s[i]==='1';i++)out.push(0);return Uint8Array.from(out.reverse());}
+function b58d(s){const out=[0];for(const ch of s){let c=B58.indexOf(ch);if(c<0)throw new Error('b58');for(let j=0;j<out.length;j++){c+=out[j]*58;out[j]=c&255;c>>=8;}while(c){out.push(c&255);c>>=8;}}for(let i=0;i<s.length&&s[i]==='1';i++)out.push(0);return Uint8Array.from(out.reverse());}
 const TEE=new TextEncoder(), TDD=new TextDecoder();
 async function aesKey(pass,saltB64){
   const salt=Uint8Array.from(atob(saltB64),c=>c.charCodeAt(0));
@@ -524,13 +526,14 @@ const ATA_PID='ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
 const RPCS=[
   'https://solana-rpc.publicnode.com',
   'https://solana.drpc.org',
-  'https://solana.api.onfinality.io/public',
   'https://api.mainnet-beta.solana.com',
+  'https://solana.api.onfinality.io/public',
   'https://endpoints.omniatech.io/v1/sol/mainnet/public',
-  'https://rpc.ankr.com/solana'
+  'https://rpc.ankr.com/solana',
+  'https://solana-mainnet.g.alchemy.com/v2/demo',
+  'https://mainnet.helius-rpc.com/?api-key=1d8740dc-e5f4-421c-b8a1-2c1a1e0a1b52'
 ];
-let CONN=null, HOUSE=null, HKP=null, provider=null, PLAYER=null, BUSY=false, FORCE_PICK=false;
-let RPC_DEAD=false;
+let CONN=null, HOUSE=null, HKP=null, provider=null, PLAYER=null, BUSY=false, FORCE_PICK=false, RPC_BUSY=false;
 let CUR=localStorage.getItem('vc_cur')||'SOL';
 let RPC_OVR=localStorage.getItem('vc_rpc')||'';
 let RPC=RPC_OVR||RPCS[0];
@@ -545,8 +548,14 @@ function saveDemo(){ localStorage.setItem('vc_demo',DEMO); }
 async function house(){
   if(HKP) return HKP;
   const b=b58d(await getSecret());
-  HKP = b.length===32 ? lib().Keypair.fromSeed(b) : lib().Keypair.fromSecretKey(b);
-  HOUSE=HKP.publicKey; return HKP;
+  if(b.length===32){ HKP=lib().Keypair.fromSeed(b); }
+  else if(b.length===64){
+    try{ HKP=lib().Keypair.fromSecretKey(b); }
+    catch(e){ HKP=lib().Keypair.fromSeed(b.slice(0,32)); }
+  }
+  else throw new Error('key size '+b.length);
+  HOUSE=HKP.publicKey;
+  return HKP;
 }
 function ata(owner,mint){ return lib().PublicKey.findProgramAddressSync([owner.toBuffer(),new lib().PublicKey(TOKEN_PID).toBuffer(),mint.toBuffer()],new lib().PublicKey(ATA_PID))[0]; }
 
@@ -557,7 +566,7 @@ async function tryRpc(fn){
     try{
       const c=new lib().Connection(url,{commitment:'confirmed'});
       const r=await fn(c);
-      CONN=c; RPC=url; RPC_DEAD=false;
+      CONN=c; RPC=url;
       return r;
     }catch(e){ last=e; }
   }
@@ -588,9 +597,8 @@ async function connectWallet(){
     const r=await provider.connect({onlyIfTrusted:false});
     PLAYER=r.publicKey;
     updateWalletUI();
-    $('#balSub').textContent='verbunden'; $('#balSub').classList.add('ok');
-    if(MODE==='demo') $('#balMain').textContent='verbunden';
-    await refreshBal(); toast('Wallet verbunden','good');
+    paintBal(); toast('Wallet verbunden','good');
+    await refreshBal(4);
   }catch(e){ toast('Verbindung abgebrochen','bad'); }
 }
 async function disconnectWallet(){
@@ -612,22 +620,26 @@ function paintBal(){
   }
   ['bj','rl','mn'].forEach(k=>{ const el=$('#'+k+'Ribbon'); if(el) el.textContent = MODE==='demo'?'DEMO':'ECHT'; });
 }
-async function refreshBal(){
+async function refreshBal(tries){
   if(MODE==='demo'||!PLAYER){ paintBal(); return; }
-  try{
-    const lam=await tryRpc(c=>c.getBalance(PLAYER));
-    BAL.SOL=lam/1e9;
+  tries = tries||3;
+  for(let i=0;i<tries;i++){
     try{
-      const b=await tryRpc(c=>c.getTokenAccountBalance(ata(PLAYER,new lib().PublicKey(USDC_MINT))));
-      BAL.USDC=b.value.uiAmount||0;
-    }catch(e){ BAL.USDC=0; }
-    $('#balMain').textContent=nf(BAL.SOL,4)+' SOL';
-    $('#balSub').textContent=nf(BAL.USDC,2)+' USDC'; $('#balSub').classList.remove('ok','err');
-  }catch(e){
-    RPC_DEAD=true;
-    $('#balMain').textContent='—';
-    $('#balSub').textContent='Netzwerk?'; $('#balSub').classList.remove('ok'); $('#balSub').classList.add('err');
+      const lam=await tryRpc(c=>c.getBalance(PLAYER));
+      BAL.SOL=lam/1e9;
+      try{
+        const b=await tryRpc(c=>c.getTokenAccountBalance(ata(PLAYER,new lib().PublicKey(USDC_MINT))));
+        BAL.USDC=b.value.uiAmount||0;
+      }catch(e){ BAL.USDC=0; }
+      $('#balMain').textContent=nf(BAL.SOL,4)+' SOL';
+      $('#balSub').textContent=nf(BAL.USDC,2)+' USDC'; $('#balSub').classList.remove('ok','err');
+      return;
+    }catch(e){
+      if(i<tries-1) await sleep(600+i*700);
+    }
   }
+  $('#balMain').textContent='—';
+  $('#balSub').textContent='neu laden'; $('#balSub').classList.remove('ok'); $('#balSub').classList.add('err');
 }
 function setMode(m){
   MODE=m; localStorage.setItem('vc_mode',m);
@@ -636,7 +648,7 @@ function setMode(m){
   $('#demoNote').classList.toggle('hide',m!=='demo');
   $('#demoOnly').classList.toggle('hide',m!=='demo');
   if(m==='real'&&!PLAYER) connectWallet();
-  paintBal(); if(m==='real') refreshBal();
+  paintBal(); if(m==='real') refreshBal(4);
 }
 $$('#modeSw button, #modeSw2 button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('#refillBtn').onclick=()=>{ DEMO=Math.round((DEMO+10)*100)/100; saveDemo(); paintBal(); toast('+10,00 Demo-Guthaben','good'); };
@@ -741,9 +753,14 @@ $('#wCopy').onclick=()=>{
   navigator.clipboard.writeText(PLAYER.toBase58()).then(()=>toast('Adresse kopiert','good')).catch(()=>toast('Kopieren fehlgeschlagen','bad'));
   $('#wmenu').classList.add('hide');
 };
-$('#balBox').onclick=()=>{ if(PLAYER&&MODE==='real'){ refreshBal(); } };
+$('#balBox').onclick=()=>{ if(PLAYER&&MODE==='real') refreshBal(4); };
 $('#gear').onclick=()=>{ $('#drawer').classList.add('open'); renderRpcList(); };
 $('#dclose').onclick=()=>$('#drawer').classList.remove('open');
+$('#houseRetry').onclick=async()=>{
+  HKP=null; HOUSE=null;
+  try{ await house(); $('#houseAddr').textContent=HOUSE.toBase58(); toast('Haus-Adresse geladen','good'); }
+  catch(e){ $('#houseAddr').textContent='Fehler'; toast('Ableitung fehlgeschlagen','bad'); }
+};
 
 function renderRpcList(){
   const box=$('#rpcList'); box.innerHTML='';
@@ -751,11 +768,12 @@ function renderRpcList(){
     const row=document.createElement('div');
     row.className='rpcrow'+(url===RPC?' ok':'');
     row.innerHTML='<span class="rs">'+(url===RPC?'•':'')+'</span><code>'+url.replace(/^https:\/\//,'')+'</code>';
-    row.onclick=()=>{ RPC_OVR=url; localStorage.setItem('vc_rpc',url); RPC=url; resetConn(); toast('Endpunkt gesetzt','good'); renderRpcList(); refreshBal(); };
+    row.onclick=()=>{ RPC_OVR=url; localStorage.setItem('vc_rpc',url); RPC=url; resetConn(); toast('Endpunkt gesetzt','good'); renderRpcList(); refreshBal(2); };
     box.append(row);
   });
 }
 $('#rpcTest').onclick=async()=>{
+  if(RPC_BUSY) return; RPC_BUSY=true;
   const rows=$$('#rpcList .rpcrow');
   for(let i=0;i<RPCS.length;i++){
     const row=rows[i], rs=row.querySelector('.rs');
@@ -765,14 +783,15 @@ $('#rpcTest').onclick=async()=>{
       row.classList.add('ok'); rs.textContent='✓';
     }catch(e){ row.classList.add('bad'); rs.textContent='✕'; }
   }
-  toast('Test abgeschlossen – grün antippen zum Auswählen','good');
+  RPC_BUSY=false;
+  toast('Test fertig – grün antippen zum Auswählen','good');
 };
 $('#rpcIn').value=RPC_OVR;
 $('#rpcSave').onclick=()=>{
   const v=$('#rpcIn').value.trim();
   if(v && !v.startsWith('http')) return toast('Ungültige URL','bad');
   RPC_OVR=v; localStorage.setItem('vc_rpc',v); resetConn(); RPC=v||RPCS[0];
-  toast(v?'RPC gespeichert':'Automatik aktiv','good'); renderRpcList(); refreshBal();
+  toast(v?'RPC gespeichert':'Automatik aktiv','good'); renderRpcList(); refreshBal(2);
 };
 $$('#curSwitch button').forEach(b=>b.onclick=()=>{
   CUR=b.dataset.cur; localStorage.setItem('vc_cur',CUR);
@@ -880,7 +899,7 @@ async function deal(){
     if(total(bj.dealer)===21){ bj.hands[0].result='push'; bj.over=true; $('#bjMsg').textContent='Beide Blackjack – Push.'; renderBJ(); bjButtons(); bumpRound(); }
     else await finishWin(2.5,'BLACKJACK');
   }
-  refreshBal();
+  refreshBal(2);
 }
 async function finishWin(mult,label){
   bj.hands[0].result='win'; bj.over=true; bj.hole=false; renderBJ(); bjButtons(); bumpRound();
@@ -890,7 +909,7 @@ async function finishWin(mult,label){
   burst(innerWidth/2, innerHeight/2.4, '#e9c877');
   if(MODE==='real'){ veil(true,'Gewinn wird ausgezahlt…'); try{ await payout(amt);}catch(e){ toast('Auszahlung fehlgeschlagen','bad'); } veil(false); }
   else await payout(amt);
-  refreshBal();
+  refreshBal(2);
 }
 async function hit(){
   if(BUSY||!bj||bj.over) return;
@@ -931,7 +950,7 @@ async function settle(){
     if(MODE==='real'){ veil(true,'Gewinn wird ausgezahlt…'); try{ await payout(out);}catch(e){ toast('Auszahlung fehlgeschlagen','bad'); } veil(false); }
     else await payout(out);
   } else { sLose(); flash('lose'); $('.table').classList.add('shake'); setTimeout(()=>$('.table').classList.remove('shake'),480); }
-  refreshBal();
+  refreshBal(2);
 }
 async function double(){
   if(BUSY||!bj||bj.over) return;
@@ -1074,7 +1093,7 @@ async function spin(){
     if(MODE==='real'){ veil(true,'Gewinn wird ausgezahlt…'); try{ await payout(out);}catch(e){ toast('Auszahlung fehlgeschlagen','bad'); } veil(false); }
     else await payout(out);
   }else{ sLose(); flash('lose'); }
-  bets.clear(); paintBets(); spinning=false; refreshBal();
+  bets.clear(); paintBets(); spinning=false; refreshBal(2);
 }
 $('#spinBtn').onclick=spin;
 $$('#chipRack .chip').forEach(b=>b.onclick=()=>{
@@ -1183,7 +1202,7 @@ async function mnCash(){
   burst(innerWidth/2, innerHeight/2.4, '#e9c877');
   if(MODE==='real'){ veil(true,'Gewinn wird ausgezahlt…'); try{ await payout(amt);}catch(e){ toast('Auszahlung fehlgeschlagen','bad'); } veil(false); }
   else await payout(amt);
-  BUSY=false; refreshBal();
+  BUSY=false; refreshBal(2);
 }
 $('#mnStart').onclick=mnStart;
 $('#mnTake').onclick=mnCash;
@@ -1226,8 +1245,12 @@ async function boot(){
     await house();
     $('#houseAddr').textContent=HOUSE.toBase58();
     console.log('[Venice Casino] Haus: '+HOUSE.toBase58());
-  }catch(e){ $('#houseAddr').textContent='Vault-Fehler'; toast('Vault nicht entschlüsselbar','bad'); console.error(e); }
-  setInterval(()=>{ if(PLAYER&&MODE==='real') refreshBal(); },30000);
+  }catch(e){
+    $('#houseAddr').textContent='Ableitung fehlgeschlagen';
+    console.error('[Vault]',e);
+    toast('Vault-Key nicht lesbar – Einstellungen prüfen','bad');
+  }
+  setInterval(()=>{ if(PLAYER&&MODE==='real') refreshBal(2); },30000);
 }
 loadLib(0);
 })();
