@@ -610,36 +610,55 @@ async function disconnectWallet(){
 function needWallet(){ if(!PLAYER){ toast('Bitte zuerst Phantom verbinden','bad'); connectWallet(); return false; } return true; }
 
 function paintBal(){
-  const sub=$('#balSub'); sub.classList.remove('ok','err');
+  const main=$('#balMain'), sub=$('#balSub');
+  sub.classList.remove('ok','err');
   if(MODE==='demo'){
-    $('#balMain').textContent=nf(DEMO,2)+' DEMO'; sub.textContent='Spielgeld';
+    main.textContent=nf(DEMO,2)+' DEMO';
+    sub.textContent = PLAYER ? nf(BAL.SOL,4)+' SOL · '+nf(BAL.USDC,2)+' USDC' : 'Spielgeld';
+    if(PLAYER) sub.classList.add('ok');
   } else if(!PLAYER){
-    $('#balMain').textContent='—'; sub.textContent='nicht verbunden';
+    main.textContent='—'; sub.textContent='nicht verbunden';
   } else {
-    $('#balMain').textContent=nf(BAL[CUR],4)+' '+CUR; sub.textContent='verbunden'; sub.classList.add('ok');
+    main.textContent=nf(BAL.SOL,4)+' SOL';
+    sub.textContent=nf(BAL.USDC,2)+' USDC'; sub.classList.add('ok');
   }
   ['bj','rl','mn'].forEach(k=>{ const el=$('#'+k+'Ribbon'); if(el) el.textContent = MODE==='demo'?'DEMO':'ECHT'; });
 }
+
+async function walletConn(){
+  if(CONN) return CONN;
+  return tryRpc(async c=>{ await c.getSlot('confirmed'); return c; });
+}
+
 async function refreshBal(tries){
-  if(MODE==='demo'||!PLAYER){ paintBal(); return; }
+  if(!PLAYER||!lib()){ paintBal(); return; }
   tries = tries||3;
+  let ok=false;
   for(let i=0;i<tries;i++){
     try{
-      const lam=await tryRpc(c=>c.getBalance(PLAYER));
-      BAL.SOL=lam/1e9;
-      try{
-        const b=await tryRpc(c=>c.getTokenAccountBalance(ata(PLAYER,new lib().PublicKey(USDC_MINT))));
-        BAL.USDC=b.value.uiAmount||0;
-      }catch(e){ BAL.USDC=0; }
-      $('#balMain').textContent=nf(BAL.SOL,4)+' SOL';
-      $('#balSub').textContent=nf(BAL.USDC,2)+' USDC'; $('#balSub').classList.remove('ok','err');
-      return;
+      const c = await walletConn();
+      const [solRes, usdcRes] = await Promise.allSettled([
+        c.getBalance(PLAYER,'confirmed'),
+        c.getTokenAccountBalance(ata(PLAYER,new lib().PublicKey(USDC_MINT))).catch(()=>null)
+      ]);
+      if(solRes.status!=='fulfilled') throw solRes.reason;
+      BAL.SOL = (solRes.value||0)/1e9;
+      const tv = usdcRes.status==='fulfilled' ? usdcRes.value : null;
+      BAL.USDC = tv && tv.value ? (tv.value.uiAmount||0) : 0;
+      ok=true; break;
     }catch(e){
-      if(i<tries-1) await sleep(600+i*700);
+      CONN=null;                                  // kaputten Endpunkt verwerfen
+      if(i<tries-1) await sleep(500+i*600);
     }
   }
-  $('#balMain').textContent='—';
-  $('#balSub').textContent='neu laden'; $('#balSub').classList.remove('ok'); $('#balSub').classList.add('err');
+  if(!PLAYER) return;
+  paintBal();
+  if(ok){ $('#balSub').classList.add('ok'); }
+  else {
+    $('#balMain').textContent = (BAL.SOL||BAL.USDC) ? nf(BAL.SOL,4)+' SOL' : '—';
+    $('#balSub').textContent='neu laden';
+    $('#balSub').classList.remove('ok'); $('#balSub').classList.add('err');
+  }
 }
 function setMode(m){
   MODE=m; localStorage.setItem('vc_mode',m);
@@ -648,7 +667,7 @@ function setMode(m){
   $('#demoNote').classList.toggle('hide',m!=='demo');
   $('#demoOnly').classList.toggle('hide',m!=='demo');
   if(m==='real'&&!PLAYER) connectWallet();
-  paintBal(); if(m==='real') refreshBal(4);
+  paintBal(); if(PLAYER) refreshBal(4);
 }
 $$('#modeSw button, #modeSw2 button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('#refillBtn').onclick=()=>{ DEMO=Math.round((DEMO+10)*100)/100; saveDemo(); paintBal(); toast('+10,00 Demo-Guthaben','good'); };
@@ -753,7 +772,7 @@ $('#wCopy').onclick=()=>{
   navigator.clipboard.writeText(PLAYER.toBase58()).then(()=>toast('Adresse kopiert','good')).catch(()=>toast('Kopieren fehlgeschlagen','bad'));
   $('#wmenu').classList.add('hide');
 };
-$('#balBox').onclick=()=>{ if(PLAYER&&MODE==='real') refreshBal(4); };
+$('#balBox').onclick=()=>{ if(PLAYER) refreshBal(4); };
 $('#gear').onclick=()=>{ $('#drawer').classList.add('open'); renderRpcList(); };
 $('#dclose').onclick=()=>$('#drawer').classList.remove('open');
 $('#houseRetry').onclick=async()=>{
@@ -1250,7 +1269,7 @@ async function boot(){
     console.error('[Vault]',e);
     toast('Vault-Key nicht lesbar – Einstellungen prüfen','bad');
   }
-  setInterval(()=>{ if(PLAYER&&MODE==='real') refreshBal(2); },30000);
+  setInterval(()=>{ if(PLAYER) refreshBal(2); },20000);
 }
 loadLib(0);
 })();
