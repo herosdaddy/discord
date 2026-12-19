@@ -338,7 +338,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
         <div class="lbl">Dealer <b id="dealerVal"></b></div>
         <div class="row" id="dealerCards"></div>
       </div>
-      <div class="msg" id="bjMsg">Einsatz wählen und „Deal“ drücken.</div>
+      <div class="msg" id="bjMsg">Einsatz wählen und „Deal" drücken.</div>
       <div class="player" id="playerHands"></div>
       <div class="bj-controls" id="bjControls">
         <button class="btn gold" id="dealBtn">Deal</button>
@@ -474,6 +474,7 @@ const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 function toast(m,t){const d=document.createElement('div');d.className='toast '+(t||'');d.textContent=m;$('#toasts').append(d);setTimeout(()=>{d.style.opacity='0';d.style.transition='.3s';setTimeout(()=>d.remove(),320);},4200);}
 function veil(on,t){const v=$('#veil');if(t)$('#veilTxt').textContent=t;v.classList.toggle('hide',!on);}
+function withTimeout(p,ms,msg){ return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg||'Timeout')),ms))]); }
 
 let AC=null, SND=localStorage.getItem('vc_snd')!=='0';
 function ac(){ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); return AC; }
@@ -523,16 +524,19 @@ const MIN={SOL:0.01,USDC:0.1}, DEC={SOL:9,USDC:6};
 const USDC_MINT='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const TOKEN_PID='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const ATA_PID='ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+
+/* CORS-freundliche Endpunkte, bester zuerst */
 const RPCS=[
   'https://solana-rpc.publicnode.com',
   'https://solana.drpc.org',
-  'https://api.mainnet-beta.solana.com',
   'https://solana.api.onfinality.io/public',
-  'https://endpoints.omniatech.io/v1/sol/mainnet/public',
+  'https://api.mainnet-beta.solana.com',
+  'https://solana.public-rpc.com',
+  'https://solana-mainnet.rpc.extrnode.com',
   'https://rpc.ankr.com/solana',
-  'https://solana-mainnet.g.alchemy.com/v2/demo',
   'https://mainnet.helius-rpc.com/?api-key=1d8740dc-e5f4-421c-b8a1-2c1a1e0a1b52'
 ];
+
 let CONN=null, HOUSE=null, HKP=null, provider=null, PLAYER=null, BUSY=false, FORCE_PICK=false, RPC_BUSY=false;
 let CUR=localStorage.getItem('vc_cur')||'SOL';
 let RPC_OVR=localStorage.getItem('vc_rpc')||'';
@@ -540,10 +544,73 @@ let RPC=RPC_OVR||RPCS[0];
 let MODE=localStorage.getItem('vc_mode')||'demo';
 let DEMO=parseFloat(localStorage.getItem('vc_demo')||'10');
 let BAL={SOL:0,USDC:0};
+const FAIL=new Map();                       /* url -> Sperre bis (ms) */
 const lib=()=>window.solanaWeb3;
+
+/* ---------- RPC-Schicht: Timeout, Rotation, Hedging ---------- */
+function markFail(url){ try{ FAIL.set(url, Date.now()+45000); }catch(e){} }
+function endpointList(){
+  const base = RPC_OVR ? [RPC_OVR] : RPCS.slice();
+  const now=Date.now(), good=[], cold=[];
+  for(const u of base){ if((FAIL.get(u)||0) > now) cold.push(u); else good.push(u); }
+  if(RPC && good.indexOf(RPC)>0){ good.splice(good.indexOf(RPC),1); good.unshift(RPC); }
+  return good.concat(cold);
+}
+async function rpcFetch(url, method, params, timeout){
+  const ctl=new AbortController();
+  const t=setTimeout(()=>ctl.abort(), timeout||6000);
+  try{
+    const res=await fetch(url,{
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify({jsonrpc:'2.0',id:1,method,params:params||[]}),
+      signal:ctl.signal, mode:'cors', credentials:'omit', cache:'no-store'
+    });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const j=await res.json();
+    if(j.error) throw new Error(j.error.message||'RPC-Fehler');
+    return j.result;
+  } finally { clearTimeout(t); }
+}
+async function rpcAny(method, params, timeout){
+  const list=endpointList();
+  if(!list.length) throw new Error('kein Endpunkt');
+  let firstErr=null;
+  try{
+    const r=await rpcFetch(list[0],method,params,timeout);
+    RPC=list[0]; FAIL.delete(list[0]);
+    return r;
+  }catch(e){ firstErr=e; markFail(list[0]); }
+  const rest=list.slice(1);
+  if(rest.length){
+    try{
+      return await Promise.any(rest.map(u=>rpcFetch(u,method,params,timeout).then(v=>{ RPC=u; FAIL.delete(u); return v; })));
+    }catch(e){}
+  }
+  throw firstErr||new Error('rpc');
+}
+
 function conn(){ if(!CONN) CONN=new (lib().Connection)(RPC,{commitment:'confirmed'}); return CONN; }
 function resetConn(){ CONN=null; }
 function saveDemo(){ localStorage.setItem('vc_demo',DEMO); }
+
+async function tryRpc(fn){
+  const list=endpointList();
+  let last=null;
+  for(const url of list){
+    try{
+      const c=new lib().Connection(url,{commitment:'confirmed'});
+      const r=await withTimeout(fn(c),8000,'rpc timeout');
+      CONN=c; RPC=url; FAIL.delete(url);
+      return r;
+    }catch(e){ last=e; markFail(url); }
+  }
+  throw last||new Error('rpc');
+}
+async function walletConn(){
+  if(CONN) return CONN;
+  return tryRpc(async c=>{ await c.getSlot(); return c; });
+}
 
 async function house(){
   if(HKP) return HKP;
@@ -559,25 +626,12 @@ async function house(){
 }
 function ata(owner,mint){ return lib().PublicKey.findProgramAddressSync([owner.toBuffer(),new lib().PublicKey(TOKEN_PID).toBuffer(),mint.toBuffer()],new lib().PublicKey(ATA_PID))[0]; }
 
-async function tryRpc(fn){
-  const list = RPC_OVR ? [RPC_OVR] : RPCS;
-  let last=null;
-  for(const url of list){
-    try{
-      const c=new lib().Connection(url,{commitment:'confirmed'});
-      const r=await fn(c);
-      CONN=c; RPC=url;
-      return r;
-    }catch(e){ last=e; }
-  }
-  throw last||new Error('rpc');
-}
-
+/* ---------- Wallet ---------- */
 function getProvider(){ return (window.phantom&&window.phantom.solana)||window.solana||null; }
 function bindProvider(p){
   try{ p.on('accountChanged',pk=>{
     if(!pk){ disconnectWallet(); return; }
-    PLAYER=pk; updateWalletUI(); toast('Wallet gewechselt','good'); refreshBal();
+    PLAYER=pk; BAL=loadBalCache(); updateWalletUI(); toast('Wallet gewechselt','good'); refreshBal(4);
   }); }catch(e){}
   try{ p.on('disconnect',()=>disconnectWallet()); }catch(e){}
 }
@@ -596,8 +650,9 @@ async function connectWallet(){
     FORCE_PICK=false;
     const r=await provider.connect({onlyIfTrusted:false});
     PLAYER=r.publicKey;
-    updateWalletUI();
-    paintBal(); toast('Wallet verbunden','good');
+    BAL=loadBalCache();
+    updateWalletUI(); paintBal();
+    toast('Wallet verbunden','good');
     await refreshBal(4);
   }catch(e){ toast('Verbindung abgebrochen','bad'); }
 }
@@ -608,6 +663,15 @@ async function disconnectWallet(){
   toast('Wallet getrennt – zum Wechseln neu verbinden','good');
 }
 function needWallet(){ if(!PLAYER){ toast('Bitte zuerst Phantom verbinden','bad'); connectWallet(); return false; } return true; }
+
+/* ---------- Balance: Cache + robuste Abfrage ---------- */
+function cacheKey(){ return 'vc_bal_'+PLAYER.toBase58(); }
+function saveBalCache(){ try{ localStorage.setItem(cacheKey(),JSON.stringify({s:BAL.SOL,u:BAL.USDC,t:Date.now()})); }catch(e){} }
+function loadBalCache(){
+  try{ const j=JSON.parse(localStorage.getItem(cacheKey())||'null');
+    if(j && typeof j.s==='number') return {SOL:j.s||0,USDC:j.u||0}; }catch(e){}
+  return {SOL:0,USDC:0};
+}
 
 function paintBal(){
   const main=$('#balMain'), sub=$('#balSub');
@@ -625,49 +689,56 @@ function paintBal(){
   ['bj','rl','mn'].forEach(k=>{ const el=$('#'+k+'Ribbon'); if(el) el.textContent = MODE==='demo'?'DEMO':'ECHT'; });
 }
 
-async function walletConn(){
-  if(CONN) return CONN;
-  return tryRpc(async c=>{ await c.getSlot('confirmed'); return c; });
+async function fetchBalances(){
+  const owner=PLAYER.toBase58();
+  const solP=rpcAny('getBalance',[owner],6000);
+  const tokP=rpcAny('getTokenAccountsByOwner',[owner,{mint:USDC_MINT},{encoding:'jsonParsed'}],6000).catch(()=>null);
+  const sol=await solP;
+  const tokens=await tokP;
+  let usdc=0;
+  if(tokens && Array.isArray(tokens.value)){
+    for(const a of tokens.value){
+      const amt=a&&a.account&&a.account.data&&a.account.data.parsed&&a.account.data.parsed.info&&a.account.data.parsed.info.tokenAmount;
+      if(amt) usdc+=(amt.uiAmount||0);
+    }
+  }
+  const lam = (sol && typeof sol.value==='number') ? sol.value : (typeof sol==='number'?sol:0);
+  return { sol: lam/1e9, usdc };
 }
 
 async function refreshBal(tries){
   if(!PLAYER||!lib()){ paintBal(); return; }
-  tries = tries||3;
-  let ok=false;
+  tries=tries||3;
+  $('#balSub').classList.remove('ok','err');
+  $('#balSub').textContent='lade…';
   for(let i=0;i<tries;i++){
     try{
-      const c = await walletConn();
-      const [solRes, usdcRes] = await Promise.allSettled([
-        c.getBalance(PLAYER,'confirmed'),
-        c.getTokenAccountBalance(ata(PLAYER,new lib().PublicKey(USDC_MINT))).catch(()=>null)
-      ]);
-      if(solRes.status!=='fulfilled') throw solRes.reason;
-      BAL.SOL = (solRes.value||0)/1e9;
-      const tv = usdcRes.status==='fulfilled' ? usdcRes.value : null;
-      BAL.USDC = tv && tv.value ? (tv.value.uiAmount||0) : 0;
-      ok=true; break;
+      const r=await fetchBalances();
+      if(!PLAYER) return;
+      BAL.SOL=r.sol; BAL.USDC=r.usdc;
+      saveBalCache();
+      paintBal(); $('#balSub').classList.add('ok');
+      return;
     }catch(e){
-      CONN=null;                                  // kaputten Endpunkt verwerfen
-      if(i<tries-1) await sleep(500+i*600);
+      CONN=null;
+      if(i<tries-1) await sleep(500+i*700);
     }
   }
   if(!PLAYER) return;
   paintBal();
-  if(ok){ $('#balSub').classList.add('ok'); }
-  else {
-    $('#balMain').textContent = (BAL.SOL||BAL.USDC) ? nf(BAL.SOL,4)+' SOL' : '—';
-    $('#balSub').textContent='neu laden';
-    $('#balSub').classList.remove('ok'); $('#balSub').classList.add('err');
-  }
+  $('#balSub').textContent = (BAL.SOL||BAL.USDC) ? 'evtl. veraltet · tippen' : 'neu laden';
+  $('#balSub').classList.remove('ok'); $('#balSub').classList.add('err');
 }
+
 function setMode(m){
   MODE=m; localStorage.setItem('vc_mode',m);
   document.body.classList.toggle('demo',m==='demo');
   $$('#modeSw button, #modeSw2 button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
   $('#demoNote').classList.toggle('hide',m!=='demo');
   $('#demoOnly').classList.toggle('hide',m!=='demo');
+  paintBal();
   if(m==='real'&&!PLAYER) connectWallet();
-  paintBal(); if(PLAYER) refreshBal(4);
+  else if(PLAYER) refreshBal(4);
 }
 $$('#modeSw button, #modeSw2 button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('#refillBtn').onclick=()=>{ DEMO=Math.round((DEMO+10)*100)/100; saveDemo(); paintBal(); toast('+10,00 Demo-Guthaben','good'); };
@@ -677,18 +748,37 @@ function rigKind(){
   if(n<2) return 'win';
   return Math.random()<0.85 ? 'lose' : 'win';
 }
-function bumpRound(){
-  const k='vc_rd_'+MODE;
-  localStorage.setItem(k, (+(localStorage.getItem(k)||0))+1);
-}
+function bumpRound(){ const k='vc_rd_'+MODE; localStorage.setItem(k,(+(localStorage.getItem(k)||0))+1); }
 
+/* ---------- Transaktionen ---------- */
+async function confirmSig(c,sig){
+  for(let i=0;i<45;i++){
+    try{
+      const st=await c.getSignatureStatuses([sig]);
+      const s=st&&st.value&&st.value[0];
+      if(s){
+        if(s.err) throw new Error('tx fehlgeschlagen');
+        if(s.confirmationStatus==='confirmed'||s.confirmationStatus==='finalized') return;
+      }
+    }catch(e){ if(e.message==='tx fehlgeschlagen') throw e; }
+    await sleep(700);
+  }
+  throw new Error('Bestätigung dauert zu lange');
+}
 async function sendFromPlayer(ixs){
+  const c=await walletConn();
   const tx=new lib().Transaction().add(...ixs);
   tx.feePayer=PLAYER;
-  tx.recentBlockhash=(await conn().getLatestBlockhash()).blockhash;
-  const r=await provider.signAndSendTransaction(tx);
-  const sig=r&&r.signature?r.signature:r;
-  await conn().confirmTransaction(sig,'confirmed');
+  tx.recentBlockhash=(await c.getLatestBlockhash('confirmed')).blockhash;
+  let sig;
+  if(typeof provider.signAndSendTransaction==='function'){
+    const r=await provider.signAndSendTransaction(tx);
+    sig = (r&&r.signature)?r.signature:r;
+  } else {
+    const st=await provider.signTransaction(tx);
+    sig=await c.sendRawTransaction(st.serialize());
+  }
+  await confirmSig(c,sig);
   return sig;
 }
 async function deposit(amount){
@@ -704,6 +794,7 @@ async function deposit(amount){
 async function payout(amount){
   if(MODE==='demo'){ DEMO=Math.round((DEMO+amount)*1e6)/1e6; saveDemo(); paintBal(); return 'demo'; }
   const kp=await house();
+  const c=await walletConn();
   const v=Math.round(amount*Math.pow(10,DEC[CUR]));
   const tx=new lib().Transaction();
   if(CUR==='SOL'){
@@ -720,10 +811,10 @@ async function payout(amount){
             {pubkey:dst,isSigner:false,isWritable:true},{pubkey:kp.publicKey,isSigner:true,isWritable:false}],data}));
   }
   tx.feePayer=kp.publicKey;
-  tx.recentBlockhash=(await conn().getLatestBlockhash()).blockhash;
+  tx.recentBlockhash=(await c.getLatestBlockhash('confirmed')).blockhash;
   tx.sign(kp);
-  const sig=await conn().sendRawTransaction(tx.serialize());
-  await conn().confirmTransaction(sig,'confirmed');
+  const sig=await c.sendRawTransaction(tx.serialize());
+  await confirmSig(c,sig);
   return sig;
 }
 function maxBet(){
@@ -740,17 +831,21 @@ async function checkFunds(amount){
   }
   if(!needWallet()) return false;
   try{
-    const lam=await tryRpc(c=>c.getBalance(PLAYER));
-    if(CUR==='SOL'){ if(lam/1e9 < amount+0.00002){ toast('Zu wenig SOL (Einsatz + Fee)','bad'); return false; } }
-    else{
-      if(lam<0.00002){ toast('Etwas SOL für Gebühren nötig','bad'); return false; }
-      const b=await tryRpc(c=>c.getTokenAccountBalance(ata(PLAYER,new lib().PublicKey(USDC_MINT))));
-      if((b.value.uiAmount||0)<amount){ toast('Zu wenig USDC','bad'); return false; }
+    const owner=PLAYER.toBase58();
+    if(CUR==='SOL'){
+      const sol=await rpcAny('getBalance',[owner],6000);
+      const lam=(sol&&typeof sol.value==='number')?sol.value:0;
+      if(lam/1e9 < amount+0.00002){ toast('Zu wenig SOL (Einsatz + Fee)','bad'); return false; }
+    }else{
+      const b=await fetchBalances();
+      if(b.sol<0.00002){ toast('Etwas SOL für Gebühren nötig','bad'); return false; }
+      if(b.usdc<amount){ toast('Zu wenig USDC','bad'); return false; }
     }
-  }catch(e){ return true; }
+  }catch(e){ /* im Zweifel durchlassen, die Kette entscheidet */ }
   return true;
 }
 
+/* ---------- Navigation / UI ---------- */
 function go(v){
   $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   $$('.navbtn').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
@@ -787,7 +882,7 @@ function renderRpcList(){
     const row=document.createElement('div');
     row.className='rpcrow'+(url===RPC?' ok':'');
     row.innerHTML='<span class="rs">'+(url===RPC?'•':'')+'</span><code>'+url.replace(/^https:\/\//,'')+'</code>';
-    row.onclick=()=>{ RPC_OVR=url; localStorage.setItem('vc_rpc',url); RPC=url; resetConn(); toast('Endpunkt gesetzt','good'); renderRpcList(); refreshBal(2); };
+    row.onclick=()=>{ RPC_OVR=url; localStorage.setItem('vc_rpc',url); RPC=url; FAIL.delete(url); resetConn(); toast('Endpunkt gesetzt','good'); renderRpcList(); refreshBal(2); };
     box.append(row);
   });
 }
@@ -798,8 +893,8 @@ $('#rpcTest').onclick=async()=>{
     const row=rows[i], rs=row.querySelector('.rs');
     row.classList.remove('ok','bad'); rs.textContent='…';
     try{
-      await new lib().Connection(RPCS[i],{commitment:'confirmed'}).getSlot();
-      row.classList.add('ok'); rs.textContent='✓';
+      await rpcFetch(RPCS[i],'getSlot',[],5000);
+      row.classList.add('ok'); rs.textContent='✓'; FAIL.delete(RPCS[i]);
     }catch(e){ row.classList.add('bad'); rs.textContent='✕'; }
   }
   RPC_BUSY=false;
@@ -809,7 +904,7 @@ $('#rpcIn').value=RPC_OVR;
 $('#rpcSave').onclick=()=>{
   const v=$('#rpcIn').value.trim();
   if(v && !v.startsWith('http')) return toast('Ungültige URL','bad');
-  RPC_OVR=v; localStorage.setItem('vc_rpc',v); resetConn(); RPC=v||RPCS[0];
+  RPC_OVR=v; localStorage.setItem('vc_rpc',v); resetConn(); RPC=v||RPCS[0]; FAIL.clear();
   toast(v?'RPC gespeichert':'Automatik aktiv','good'); renderRpcList(); refreshBal(2);
 };
 $$('#curSwitch button').forEach(b=>b.onclick=()=>{
@@ -836,6 +931,7 @@ $$('[data-adj]').forEach(b=>b.onclick=()=>{
 });
 $$('[data-preset]').forEach(b=>b.onclick=()=>{ $('#bjBet').value=+(+b.dataset.preset*(CUR==='USDC'?10:1)).toFixed(3); });
 
+/* ---------- Blackjack ---------- */
 const SUITS=['♠','♥','♦','♣'], RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 let bj=null;
 function newShoe(){ const d=[]; for(let k=0;k<6;k++)for(const s of SUITS)for(const r of RANKS)d.push({r,s}); return shuffle(d); }
@@ -1001,6 +1097,7 @@ async function split(){
 $('#dealBtn').onclick=deal; $('#hitBtn').onclick=hit; $('#standBtn').onclick=stand;
 $('#dblBtn').onclick=double; $('#splitBtn').onclick=split;
 
+/* ---------- Roulette ---------- */
 const ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
 const REDS=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
 const isRed=n=>REDS.includes(n);
@@ -1129,6 +1226,7 @@ $('#undoChip').onclick=()=>{
   paintBets();
 };
 
+/* ---------- Mines ---------- */
 let mn=null, mnMines=3;
 function mnMult(r,m){ let x=0.99; for(let i=0;i<r;i++) x*=(25-i)/(25-m-i); return x; }
 function curMult(){ return mn? mnMult(mn.rev,mn.m) : 1; }
