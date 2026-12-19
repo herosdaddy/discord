@@ -1,0 +1,137 @@
+
+
+<div class="bgfx"></div>
+
+<header class="hdr">
+  <div class="brand"><span class="mark">◆</span> VENICE <em>CASINO</em></div>
+  <nav class="nav">
+    <button class="navbtn on" data-go="lobby">Lobby</button>
+    <button class="navbtn" data-go="blackjack">Blackjack</button>
+    <button class="navbtn" data-go="roulette">Roulette</button>
+  </nav>
+  <div class="hdr-r">
+    <div class="cur-switch" id="curSwitch">
+      <button data-cur="SOL" class="on">SOL</button><button data-cur="USDC">USDC</button>
+    </div>
+    <div class="bal" id="balBox"><b id="balMain">–</b><small id="balSub"></small></div>
+    <button class="btn gold sm" id="walletBtn">Wallet verbinden</button>
+    <button class="iconbtn" id="gear" title="Einstellungen">⚙</button>
+  </div>
+</header>
+
+<main>
+  <section class="view on" id="v-lobby">
+    <div class="hero">
+      <div class="kick">On-Chain · Phantom · Solana</div>
+      <h1>Setz dich an den Tisch.</h1>
+      <p class="sub">Blackjack und Roulette, direkt aus deiner Wallet. Kein Konto, keine Einzahlung auf Vorrat – jeder Einsatz ist eine Transaktion, jeder Gewinn geht sofort zurück.</p>
+      <div class="hero-cta">
+        <button class="btn gold" data-go="blackjack">Blackjack spielen</button>
+        <button class="btn ghost" data-go="roulette">Roulette drehen</button>
+      </div>
+    </div>
+    <div class="cards">
+      <article class="gamecard bj">
+        <div class="gc-art"><span class="mini c1">A<span>♠</span></span><span class="mini c2">K<span>♥</span></span><span class="mini c3">7<span>♦</span></span></div>
+        <h3>Blackjack</h3>
+        <p>Gegen den Dealer. Bis 21, nicht drüber. Blackjack zahlt 3:2.</p>
+        <div class="gc-meta"><span>RTP ~99,5%</span><span>3:2 BJ</span></div>
+        <button class="btn gold full" data-go="blackjack">Tisch öffnen</button>
+      </article>
+      <article class="gamecard rl">
+        <div class="gc-art"><div class="mini-wheel"></div></div>
+        <h3>Roulette</h3>
+        <p>Einzel-Null. 37 Felder, 35:1 auf Plein. Chips setzen, Kessel dreht.</p>
+        <div class="gc-meta"><span>RTP 97,3%</span><span>35:1 Plein</span></div>
+        <button class="btn gold full" data-go="roulette">Kessel starten</button>
+      </article>
+    </div>
+    <div class="trust">
+      <div><b>Sofort-Auszahlung</b><span>Gewinne werden direkt on-chain an dich gesendet.</span></div>
+      <div><b>Nicht-verwahrend</b><span>Dein Guthaben bleibt in deiner Phantom Wallet.</span></div>
+      <div><b>SOL &amp; USDC</b><span>Bezahle in SOL oder USDC auf Solana.</span></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-blackjack">
+    <div class="table felt">
+      <div class="shoeinfo">Shoe <span id="shoeLeft">312</span> · Dealer steht auf 17 · BJ 3:2</div>
+      <div class="dealer">
+        <div class="lbl">Dealer <b id="dealerVal"></b></div>
+        <div class="row" id="dealerCards"></div>
+      </div>
+      <div class="msg" id="bjMsg">Einsatz wählen und „Deal“ drücken.</div>
+      <div class="player" id="playerHands"></div>
+      <div class="bj-controls" id="bjControls">
+        <button class="btn gold" id="dealBtn">Deal</button>
+        <button class="btn ghost hide" id="hitBtn">Hit</button>
+        <button class="btn ghost hide" id="standBtn">Stand</button>
+        <button class="btn ghost hide" id="dblBtn">Double</button>
+        <button class="btn ghost hide" id="splitBtn">Split</button>
+      </div>
+      <div class="betbar">
+        <button class="chipbtn" data-adj="-1">−</button>
+        <input id="bjBet" type="number" step="0.01" min="0.01" value="0.05">
+        <span class="unit" id="bjUnit">SOL</span>
+        <button class="chipbtn" data-adj="1">+</button>
+        <button class="btn ghost sm" data-preset="0.01">0,01</button>
+        <button class="btn ghost sm" data-preset="0.05">0,05</button>
+        <button class="btn ghost sm" data-preset="0.25">0,25</button>
+        <button class="btn ghost sm" data-preset="1">1</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-roulette">
+    <div class="rlwrap">
+      <div class="wheelbox">
+        <div class="pointer"></div>
+        <div class="wheel" id="wheel"></div>
+        <div class="wheelhub">VENICE</div>
+        <div class="rlresult" id="rlResult"></div>
+        <div class="rlbtns">
+          <button class="btn ghost sm" id="undoChip">Undo</button>
+          <button class="btn ghost sm" id="clearChip">Clear</button>
+        </div>
+        <div class="chips" id="chipRack">
+          <button class="chip v1 on" data-val="0.01">0,01</button>
+          <button class="chip v2" data-val="0.05">0,05</button>
+          <button class="chip v3" data-val="0.1">0,1</button>
+          <button class="chip v4" data-val="0.5">0,5</button>
+          <button class="chip v5" data-val="1">1</button>
+        </div>
+        <div class="totline">Einsatz: <b id="rlTotal">0,00</b> <span id="rlUnit">SOL</span></div>
+        <button class="btn gold full" id="spinBtn">Drehen</button>
+      </div>
+      <div class="rlboard" id="rlboard">
+        <div class="zeros" data-spot="straight:0">0</div>
+        <div class="grid" id="rlGrid"></div>
+        <div class="outsides" id="rlOut"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<aside class="drawer" id="drawer">
+  <div class="dhead">Einstellungen <button class="iconbtn" id="dclose">✕</button></div>
+  <label>RPC-Endpunkt (eigener empfohlen)
+    <input id="rpcIn" placeholder="https://api.mainnet-beta.solana.com">
+  </label>
+  <button class="btn ghost sm" id="rpcSave">Speichern</button>
+  <hr>
+  <label>Haus-Adresse</label>
+  <div class="mono addr" id="houseAddr">wird abgeleitet…</div>
+  <hr>
+  <div class="dtitle">Vault-Builder (optional)</div>
+  <p class="hint">Ersetzt den eingebauten Key durch einen AES-256-GCM-Ciphertext. Snippet danach in den Vault-Block der Datei einfügen.</p>
+  <label>Secret Key (base58)<textarea id="vbSec" rows="2" placeholder="wird nur lokal verarbeitet"></textarea></label>
+  <label>Passphrase<textarea id="vbPass" rows="1" placeholder="min. 6 Zeichen"></textarea></label>
+  <button class="btn ghost sm" id="vbGo">Verschlüsseln</button>
+  <textarea id="vbOut" class="mono hide" rows="6" readonly=""></textarea>
+</aside>
+
+<div class="toasts" id="toasts"></div>
+<div class="veil hide" id="veil"><div class="spin"></div><span id="veilTxt">Transaktion läuft…</span></div>
+
+
+
