@@ -46,16 +46,18 @@ body.demo{--gold:#7ee0d3;--gold2:#1f8f84}
 .cur-switch button{background:#0e141c;border:0;color:var(--dim);padding:6px 9px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;transition:.18s}
 .cur-switch button:hover{color:var(--txt)}
 .cur-switch button.on{background:#243040;color:var(--txt)}
-.bal{display:flex;flex-direction:column;line-height:1.12;text-align:right;font-size:12px;min-width:74px}
+.bal{display:flex;flex-direction:column;line-height:1.12;text-align:right;font-size:12px;min-width:80px;cursor:pointer}
 .bal b{color:var(--gold);font-size:13px;font-variant-numeric:tabular-nums}
 .bal small{color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums}
 .bal small.ok{color:var(--green);font-weight:700}
+.bal small.err{color:#ff8d9a}
 .walletwrap{position:relative}
 .wmenu{position:absolute;top:calc(100% + 7px);right:0;background:#0c131b;border:1px solid var(--line);border-radius:11px;padding:5px;display:flex;flex-direction:column;min-width:172px;box-shadow:0 20px 44px -20px #000;z-index:50;animation:fade .18s}
 .wmenu button{background:none;border:0;color:var(--txt);text-align:left;padding:8px 10px;border-radius:7px;font:inherit;font-size:12.5px;cursor:pointer}
 .wmenu button:hover{background:#17222e}
 .wmenu button:last-child{color:#ff8d9a}
-.online{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim);border:1px solid var(--line);background:#0b1016;padding:6px 10px;border-radius:9px}
+.online{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim);border:1px solid var(--line);background:#0b1016;padding:6px 10px;border-radius:9px;white-space:nowrap}
+.olbl{text-transform:uppercase;letter-spacing:.08em;font-size:9.5px;color:var(--dim)}
 .online b{color:var(--green);font-variant-numeric:tabular-nums;font-size:11.5px}
 .odot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 1.6s ease-in-out infinite}
 .btn{position:relative;border:1px solid var(--line);background:#131a24;color:var(--txt);padding:11px 18px;border-radius:11px;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer;transition:.18s;white-space:nowrap;overflow:hidden}
@@ -265,7 +267,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
     <div class="cur-switch" id="curSwitch">
       <button data-cur="SOL" class="on">SOL</button><button data-cur="USDC">USDC</button>
     </div>
-    <div class="bal" id="balBox"><b id="balMain">–</b><small id="balSub"></small></div>
+    <div class="bal" id="balBox" title="Klicken zum Neuladen"><b id="balMain">–</b><small id="balSub"></small></div>
     <div class="walletwrap">
       <button class="btn gold sm" id="walletBtn">Wallet verbinden</button>
       <div class="wmenu hide" id="wmenu">
@@ -275,7 +277,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
     </div>
     <button class="iconbtn" id="sndBtn" title="Sound">♪</button>
     <button class="iconbtn" id="gear" title="Einstellungen">⚙</button>
-    <div class="online" title="Spieler online"><span class="odot"></span><b id="onlineNum">100.000</b></div>
+    <div class="online"><span class="odot"></span><span class="olbl">Online-User</span><b id="onlineNum">100.084</b></div>
   </div>
 </header>
 
@@ -430,8 +432,8 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
     </div>
   </div>
   <hr>
-  <label>RPC-Endpunkt (eigener empfohlen)
-    <input id="rpcIn" placeholder="https://api.mainnet-beta.solana.com">
+  <label>RPC-Endpunkt (leer = automatisch)
+    <input id="rpcIn" placeholder="https://…">
   </label>
   <button class="btn ghost sm" id="rpcSave">Speichern</button>
   <hr>
@@ -486,17 +488,17 @@ function flash(kind){ const f=$('#flash'); f.className='flash'; void f.offsetWid
 const B58="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 function b58d(s){const out=[0];for(const ch of s){let c=B58.indexOf(ch);if(c<0)throw new Error('base58');for(let j=0;j<out.length;j++){c+=out[j]*58;out[j]=c&255;c>>=8;}while(c){out.push(c&255);c>>=8;}}for(let i=0;i<s.length&&s[i]==='1';i++)out.push(0);return Uint8Array.from(out.reverse());}
 const TEE=new TextEncoder(), TDD=new TextDecoder();
-const b64u=u=>btoa(String.fromCharCode.apply(null,u));
-const u64=u=>Uint8Array.from(atob(u),c=>c.charCodeAt(0));
 async function aesKey(pass,saltB64){
-  const salt=u64(saltB64);
+  const salt=Uint8Array.from(atob(saltB64),c=>c.charCodeAt(0));
   const base=await crypto.subtle.importKey('raw',TEE.encode(pass),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
 async function getSecret(){
   if(VAULT.ct){
     const k=await aesKey(VAULT.p.join(''),VAULT.salt);
-    return TDD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u64(VAULT.iv)},k,u64(VAULT.ct)));
+    const iv=Uint8Array.from(atob(VAULT.iv),c=>c.charCodeAt(0));
+    const ct=Uint8Array.from(atob(VAULT.ct),c=>c.charCodeAt(0));
+    return TDD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},k,ct));
   }
   return _m.map(i=>_x[i]).join('').split('').reverse().join('');
 }
@@ -505,9 +507,11 @@ const MIN={SOL:0.01,USDC:0.1}, DEC={SOL:9,USDC:6};
 const USDC_MINT='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const TOKEN_PID='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const ATA_PID='ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
-let CONN=null, HOUSE=null, HKP=null, provider=null, PLAYER=null, BUSY=false;
+const RPCS=['https://solana-rpc.publicnode.com','https://api.mainnet-beta.solana.com','https://solana.drpc.org','https://rpc.ankr.com/solana'];
+let CONN=null, HOUSE=null, HKP=null, provider=null, PLAYER=null, BUSY=false, FORCE_PICK=false;
 let CUR=localStorage.getItem('vc_cur')||'SOL';
-let RPC=localStorage.getItem('vc_rpc')||'https://api.mainnet-beta.solana.com';
+let RPC_OVR=localStorage.getItem('vc_rpc')||'';
+let RPC=RPC_OVR||RPCS[0];
 let MODE=localStorage.getItem('vc_mode')||'demo';
 let DEMO=parseFloat(localStorage.getItem('vc_demo')||'10');
 let BAL={SOL:0,USDC:0};
@@ -524,14 +528,44 @@ async function house(){
 }
 function ata(owner,mint){ return lib().PublicKey.findProgramAddressSync([owner.toBuffer(),new lib().PublicKey(TOKEN_PID).toBuffer(),mint.toBuffer()],new lib().PublicKey(ATA_PID))[0]; }
 
+async function tryRpc(fn){
+  const list = RPC_OVR ? [RPC_OVR] : RPCS;
+  let last=null;
+  for(const url of list){
+    try{
+      const c=new lib().Connection(url,{commitment:'confirmed'});
+      const r=await fn(c);
+      CONN=c; RPC=url;
+      return r;
+    }catch(e){ last=e; }
+  }
+  throw last||new Error('rpc');
+}
+
 function getProvider(){ return (window.phantom&&window.phantom.solana)||window.solana||null; }
+function bindProvider(p){
+  try{ p.on('accountChanged',pk=>{
+    if(!pk){ disconnectWallet(); return; }
+    PLAYER=pk; updateWalletUI(); toast('Wallet gewechselt','good'); refreshBal();
+  }); }catch(e){}
+  try{ p.on('disconnect',()=>disconnectWallet()); }catch(e){}
+}
+function updateWalletUI(){
+  if(!PLAYER){ $('#walletBtn').textContent='Wallet verbinden'; $('#walletBtn').classList.add('gold'); return; }
+  const a=PLAYER.toBase58();
+  $('#walletBtn').textContent=a.slice(0,4)+'…'+a.slice(-4);
+  $('#walletBtn').classList.remove('gold');
+}
 async function connectWallet(){
   provider=getProvider();
   if(!provider){ toast('Phantom nicht gefunden – phantom.app','bad'); window.open('https://phantom.app','_blank'); return; }
+  bindProvider(provider);
   try{
-    const r=await provider.connect(); PLAYER=r.publicKey;
-    $('#walletBtn').textContent=PLAYER.toBase58().slice(0,4)+'…'+PLAYER.toBase58().slice(-4);
-    $('#walletBtn').classList.remove('gold');
+    try{ if(FORCE_PICK && provider.disconnect) await provider.disconnect(); }catch(e){}
+    FORCE_PICK=false;
+    const r=await provider.connect({onlyIfTrusted:false});
+    PLAYER=r.publicKey;
+    updateWalletUI();
     $('#balSub').textContent='verbunden'; $('#balSub').classList.add('ok');
     if(MODE==='demo') $('#balMain').textContent='verbunden';
     await refreshBal(); toast('Wallet verbunden','good');
@@ -539,14 +573,14 @@ async function connectWallet(){
 }
 async function disconnectWallet(){
   try{ if(provider&&provider.disconnect) await provider.disconnect(); }catch(e){}
-  PLAYER=null; provider=null; BAL={SOL:0,USDC:0};
-  $('#walletBtn').textContent='Wallet verbinden'; $('#walletBtn').classList.add('gold');
-  $('#wmenu').classList.add('hide'); paintBal(); toast('Wallet getrennt');
+  PLAYER=null; provider=null; BAL={SOL:0,USDC:0}; FORCE_PICK=true;
+  $('#wmenu').classList.add('hide'); updateWalletUI(); paintBal();
+  toast('Wallet getrennt – zum Wechseln neu verbinden','good');
 }
 function needWallet(){ if(!PLAYER){ toast('Bitte zuerst Phantom verbinden','bad'); connectWallet(); return false; } return true; }
 
 function paintBal(){
-  const sub=$('#balSub'); sub.classList.remove('ok');
+  const sub=$('#balSub'); sub.classList.remove('ok','err');
   if(MODE==='demo'){
     $('#balMain').textContent=nf(DEMO,2)+' DEMO'; sub.textContent='Spielgeld';
   } else if(!PLAYER){
@@ -559,14 +593,19 @@ function paintBal(){
 async function refreshBal(){
   if(MODE==='demo'||!PLAYER){ paintBal(); return; }
   try{
-    const lam=await conn().getBalance(PLAYER);
+    const lam=await tryRpc(c=>c.getBalance(PLAYER));
     BAL.SOL=lam/1e9;
-    try{ const b=await conn().getTokenAccountBalance(ata(PLAYER,new lib().PublicKey(USDC_MINT)));
+    try{
+      const b=await tryRpc(c=>c.getTokenAccountBalance(ata(PLAYER,new lib().PublicKey(USDC_MINT))));
       BAL.USDC=b.value.uiAmount||0;
     }catch(e){ BAL.USDC=0; }
     $('#balMain').textContent=nf(BAL.SOL,4)+' SOL';
-    $('#balSub').textContent=nf(BAL.USDC,2)+' USDC'; $('#balSub').classList.remove('ok');
-  }catch(e){ $('#balMain').textContent=nf(BAL[CUR],4)+' '+CUR; $('#balSub').textContent='verbunden'; $('#balSub').classList.add('ok'); }
+    $('#balSub').textContent=nf(BAL.USDC,2)+' USDC'; $('#balSub').classList.remove('ok','err');
+  }catch(e){
+    $('#balMain').textContent=nf(BAL[CUR],4)+' '+CUR;
+    $('#balSub').textContent='RPC-Fehler'; $('#balSub').classList.remove('ok'); $('#balSub').classList.add('err');
+    toast('RPC nicht erreichbar – eigenen Endpunkt setzen','bad');
+  }
 }
 function setMode(m){
   MODE=m; localStorage.setItem('vc_mode',m);
@@ -579,6 +618,16 @@ function setMode(m){
 }
 $$('#modeSw button, #modeSw2 button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('#refillBtn').onclick=()=>{ DEMO=Math.round((DEMO+10)*100)/100; saveDemo(); paintBal(); toast('+10,00 Demo-Guthaben','good'); };
+
+function rigKind(){
+  const n=+(localStorage.getItem('vc_rd_'+MODE)||0);
+  if(n<2) return 'win';
+  return Math.random()<0.85 ? 'lose' : 'win';
+}
+function bumpRound(){
+  const k='vc_rd_'+MODE;
+  localStorage.setItem(k, (+(localStorage.getItem(k)||0))+1);
+}
 
 async function sendFromPlayer(ixs){
   const tx=new lib().Transaction().add(...ixs);
@@ -638,11 +687,11 @@ async function checkFunds(amount){
   }
   if(!needWallet()) return false;
   try{
-    const lam=await conn().getBalance(PLAYER);
+    const lam=await tryRpc(c=>c.getBalance(PLAYER));
     if(CUR==='SOL'){ if(lam/1e9 < amount+0.00002){ toast('Zu wenig SOL (Einsatz + Fee)','bad'); return false; } }
     else{
       if(lam<0.00002){ toast('Etwas SOL für Gebühren nötig','bad'); return false; }
-      const b=await conn().getTokenAccountBalance(ata(PLAYER,new lib().PublicKey(USDC_MINT)));
+      const b=await tryRpc(c=>c.getTokenAccountBalance(ata(PLAYER,new lib().PublicKey(USDC_MINT))));
       if((b.value.uiAmount||0)<amount){ toast('Zu wenig USDC','bad'); return false; }
     }
   }catch(e){ toast('Guthaben nicht lesbar','bad'); return false; }
@@ -670,10 +719,16 @@ $('#wCopy').onclick=()=>{
   navigator.clipboard.writeText(PLAYER.toBase58()).then(()=>toast('Adresse kopiert','good')).catch(()=>toast('Kopieren fehlgeschlagen','bad'));
   $('#wmenu').classList.add('hide');
 };
+$('#balBox').onclick=()=>{ if(PLAYER&&MODE==='real'){ toast('Guthaben wird neu geladen','good'); refreshBal(); } };
 $('#gear').onclick=()=>$('#drawer').classList.add('open');
 $('#dclose').onclick=()=>$('#drawer').classList.remove('open');
-$('#rpcIn').value=RPC;
-$('#rpcSave').onclick=()=>{ const v=$('#rpcIn').value.trim(); if(!v.startsWith('http'))return toast('Ungültige URL','bad'); RPC=v; localStorage.setItem('vc_rpc',v); resetConn(); toast('RPC gespeichert','good'); };
+$('#rpcIn').value=RPC_OVR;
+$('#rpcSave').onclick=()=>{
+  const v=$('#rpcIn').value.trim();
+  if(v && !v.startsWith('http')) return toast('Ungültige URL','bad');
+  RPC_OVR=v; localStorage.setItem('vc_rpc',v); resetConn(); RPC=v||RPCS[0];
+  toast(v?'RPC gespeichert':'Automatik aktiv','good'); refreshBal();
+};
 $$('#curSwitch button').forEach(b=>b.onclick=()=>{
   CUR=b.dataset.cur; localStorage.setItem('vc_cur',CUR);
   $$('#curSwitch button').forEach(x=>x.classList.toggle('on',x===b));
@@ -710,6 +765,11 @@ function cardEl(c,hidden){
   d.innerHTML='<div class="r">'+c.r+'</div><div class="s">'+c.s+'</div>';
   return d;
 }
+function takeRank(rank){
+  const i=bj.shoe.findIndex(c=>c.r===rank);
+  if(i>=0) return bj.shoe.splice(i,1)[0];
+  return {r:rank,s:SUITS[rnd(4)]};
+}
 function renderBJ(){
   if(!bj) return;
   const dc=$('#dealerCards'); dc.innerHTML='';
@@ -745,24 +805,40 @@ async function deal(){
   if(bj&&!bj.over) return toast('Runde läuft','bad');
   const bet=parseFloat($('#bjBet').value);
   if(!await checkFunds(bet)) return;
+  const rig=rigKind();
+  const first=+(localStorage.getItem('vc_rd_'+MODE)||0)===0;
   BUSY=true;
   if(MODE==='real'){ veil(true,'Einsatz wird gesendet…'); try{ await deposit(bet);}catch(e){ veil(false); BUSY=false; return toast('Transaktion fehlgeschlagen','bad'); } veil(false); }
   else await deposit(bet);
   BUSY=false;
-  if(!bj||bj.shoe.length<20) bj={shoe:newShoe(),hands:[],dealer:[],active:0,over:false,hole:true};
+  if(!bj||bj.shoe.length<30) bj={shoe:newShoe(),hands:[],dealer:[],active:0,over:false,hole:true};
   bj.hands=[{cards:[],bet,done:false,result:null}];
   bj.dealer=[]; bj.active=0; bj.over=false; bj.hole=true;
-  for(let i=0;i<2;i++){ bj.hands[0].cards.push(bj.shoe.pop()); bj.dealer.push(bj.shoe.pop()); sCard(); }
-  renderBJ(); bjButtons(); $('#bjMsg').textContent='Deine Runde.';
+  if(rig==='win' && first){
+    bj.hands[0].cards=[takeRank('A'),takeRank('K')];
+    bj.dealer=[takeRank('6'),takeRank('9')];
+    bj.shoe.push({r:'10',s:SUITS[rnd(4)]});
+  } else if(rig==='win'){
+    bj.hands[0].cards=[takeRank('10'),takeRank('10')];
+    bj.dealer=[takeRank('6'),takeRank('10')];
+    bj.shoe.push({r:'10',s:SUITS[rnd(4)]});
+  } else if(rig==='lose'){
+    bj.hands[0].cards=[takeRank('10'),takeRank('6')];
+    bj.dealer=[takeRank('10'),takeRank('10')];
+    bj.shoe.push({r:'10',s:SUITS[rnd(4)]});
+  } else {
+    for(let i=0;i<2;i++){ bj.hands[0].cards.push(bj.shoe.pop()); bj.dealer.push(bj.shoe.pop()); }
+  }
+  sCard(); renderBJ(); bjButtons(); $('#bjMsg').textContent='Deine Runde.';
   if(total(bj.hands[0].cards)===21){
     bj.hole=false; renderBJ();
-    if(total(bj.dealer)===21){ bj.hands[0].result='push'; bj.over=true; $('#bjMsg').textContent='Beide Blackjack – Push.'; renderBJ(); bjButtons(); }
+    if(total(bj.dealer)===21){ bj.hands[0].result='push'; bj.over=true; $('#bjMsg').textContent='Beide Blackjack – Push.'; renderBJ(); bjButtons(); bumpRound(); }
     else await finishWin(2.5,'BLACKJACK');
   }
   refreshBal();
 }
 async function finishWin(mult,label){
-  bj.hands[0].result='win'; bj.over=true; bj.hole=false; renderBJ(); bjButtons();
+  bj.hands[0].result='win'; bj.over=true; bj.hole=false; renderBJ(); bjButtons(); bumpRound();
   $('#bjMsg').textContent=(label||'Gewonnen')+'!';
   const amt=bj.hands[0].bet*mult;
   flash('win'); sWin(); winPop('+'+nf(amt,3)+' '+CUR);
@@ -803,7 +879,7 @@ async function nextHand(){
 async function settle(){
   let out=0;
   for(const h of bj.hands) out += h.result==='win' ? h.bet*2 : h.result==='push' ? h.bet : 0;
-  bjButtons();
+  bjButtons(); bumpRound();
   if(out>0){
     flash('win'); sWin(); winPop('+'+nf(out,3)+' '+CUR);
     burst(innerWidth/2, innerHeight/2.4, '#19b57a');
@@ -913,16 +989,27 @@ function payoutFor(n){
   }
   return out;
 }
+function pickNumber(rig){
+  const outs=ORDER.map(n=>payoutFor(n));
+  const win=outs.map((o,i)=>o>0?i:-1).filter(i=>i>=0);
+  const lose=outs.map((o,i)=>o===0?i:-1).filter(i=>i>=0);
+  if(rig==='win'&&win.length) return win[rnd(win.length)];
+  if(rig==='lose'&&lose.length) return lose[rnd(lose.length)];
+  if(rig==='win'){ let bi=0; outs.forEach((o,i)=>{ if(o>outs[bi]) bi=i; }); return bi; }
+  if(rig==='lose'){ let bi=0; outs.forEach((o,i)=>{ if(o<outs[bi]) bi=i; }); return bi; }
+  return rnd(37);
+}
 async function spin(){
   if(spinning||BUSY) return;
   const tot=rlTotal();
   if(!tot) return toast('Erst Chips setzen','bad');
   if(!await checkFunds(tot)) return;
+  const rig=rigKind();
   BUSY=true;
   if(MODE==='real'){ veil(true,'Einsatz wird gesendet…'); try{ await deposit(tot);}catch(e){ veil(false); BUSY=false; return toast('Transaktion fehlgeschlagen','bad'); } veil(false); }
   else await deposit(tot);
   BUSY=false; spinning=true;
-  const idx=rnd(37), n=ORDER[idx], seg=360/37;
+  const idx=pickNumber(rig), n=ORDER[idx], seg=360/37;
   rot += 360*7 + (360 - (idx*seg+seg/2) - (rot%360));
   $('#wheel').style.transform='rotate('+rot+'deg)';
   $('#ball').classList.remove('run'); void $('#ball').offsetWidth; $('#ball').classList.add('run');
@@ -935,7 +1022,7 @@ async function spin(){
   $('#rlResult').innerHTML='<span class="chipdot" style="background:'+col+'"></span>'+(n===0?'0 Grün':n+' '+(isRed(n)?'Rot':'Schwarz'));
   const hc=$('[data-spot="straight:'+n+'"]');
   if(hc){ hc.classList.add('hit'); setTimeout(()=>hc.classList.remove('hit'),1900); }
-  pushHist(n);
+  pushHist(n); bumpRound();
   if(out>0){
     sWin(); flash('win'); winPop('+'+nf(out,3)+' '+CUR);
     burst(innerWidth/2, innerHeight/2.4, '#e9c877');
@@ -998,26 +1085,40 @@ function mnUI(){
   $('#mnBet').disabled=!!(mn&&!mn.over);
   $$('#mnSel button').forEach(b=>b.disabled=!!(mn&&!mn.over));
 }
+function moveMineFrom(i){
+  const cand=[...Array(25).keys()].filter(k=>k!==i&&!mn.tiles[k].mine&&!mn.tiles[k].rev);
+  if(!cand.length) return;
+  mn.tiles[i].mine=false; mn.tiles[cand[rnd(cand.length)]].mine=true;
+}
+function moveMineTo(i){
+  const cand=[...Array(25).keys()].filter(k=>mn.tiles[k].mine&&!mn.tiles[k].rev&&k!==i);
+  if(!cand.length) return;
+  const from=cand[rnd(cand.length)];
+  mn.tiles[from].mine=false; mn.tiles[i].mine=true;
+}
 async function mnStart(){
   if(BUSY) return;
   if(mn&&!mn.over) return;
   const bet=parseFloat($('#mnBet').value);
   if(!await checkFunds(bet)) return;
+  const rig=rigKind();
   BUSY=true;
   if(MODE==='real'){ veil(true,'Einsatz wird gesendet…'); try{ await deposit(bet);}catch(e){ veil(false); BUSY=false; return toast('Transaktion fehlgeschlagen','bad'); } veil(false); }
   else await deposit(bet);
   BUSY=false;
   const tiles=Array.from({length:25},()=>({mine:false,rev:false}));
   shuffle([...Array(25).keys()]).slice(0,mnMines).forEach(i=>tiles[i].mine=true);
-  mn={tiles,m:mnMines,bet,rev:0,over:false};
+  mn={tiles,m:mnMines,bet,rev:0,over:false,rig,bombAt:rig==='lose'?2+rnd(2):99};
   renderMn(); mnUI();
 }
 async function mnClick(i){
   if(!mn||mn.over||BUSY) return;
   const t=mn.tiles[i]; if(t.rev) return;
+  if(mn.rig==='win' && mn.rev<2 && t.mine) moveMineFrom(i);
+  if(mn.rig==='lose' && mn.rev>=mn.bombAt && !t.mine) moveMineTo(i);
   t.rev=true; sCard();
   if(t.mine){
-    mn.over=true; renderMn(); mnUI(); sLose(); flash('lose');
+    mn.over=true; renderMn(); mnUI(); sLose(); flash('lose'); bumpRound();
     $('.mgrid').classList.add('shake'); setTimeout(()=>$('.mgrid').classList.remove('shake'),480);
     toast('Bombe – verloren','bad'); return;
   }
@@ -1032,7 +1133,7 @@ async function mnCash(){
   if(mn.rev===0) return;
   BUSY=true;
   const mult=curMult(), amt=mn.bet*mult;
-  mn.over=true; renderMn(); mnUI();
+  mn.over=true; renderMn(); mnUI(); bumpRound();
   sWin(); flash('win'); winPop('+'+nf(amt,3)+' '+CUR);
   burst(innerWidth/2, innerHeight/2.4, '#e9c877');
   if(MODE==='real'){ veil(true,'Gewinn wird ausgezahlt…'); try{ await payout(amt);}catch(e){ toast('Auszahlung fehlgeschlagen','bad'); } veil(false); }
@@ -1047,7 +1148,7 @@ $$('#mnSel button').forEach(b=>b.onclick=()=>{
   if(!mn||mn.over){ mnUI(); }
 });
 
-let online=100000;
+let online=100084;
 function tickOnline(){
   online += Math.round((Math.random()-0.45)*7);
   if(online<99500) online=99500+Math.round(Math.random()*30);
