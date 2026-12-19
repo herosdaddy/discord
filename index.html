@@ -446,14 +446,15 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
   <button class="btn ghost sm full" id="diagBtn">Transport-Diagnose</button>
   <pre class="diag mono" id="diag"></pre>
   <hr>
-  <div class="dtitle">Netzwerk-Endpunkte</div>
-  <p class="hint">WebSocket zuerst (kein CORS). HTTP nur als Reserve.</p>
+  <div class="dtitle">Eigener RPC (empfohlen)</div>
+  <p class="hint">Die öffentlichen Endpunkte drosseln stark. Kostenlosen Key bei helius.dev oder quicknode.com holen und hier eintragen — dann läuft die Balance zuverlässig.</p>
+  <input id="rpcIn" placeholder="https://mainnet.helius-rpc.com/?api-key=…">
+  <button class="btn ghost sm" id="rpcSave">Speichern</button>
+  <button class="btn ghost sm" id="rpcClear">Zurücksetzen</button>
+  <hr>
+  <div class="dtitle">Öffentliche Endpunkte</div>
   <div id="rpcList"></div>
   <button class="btn ghost sm" id="rpcTest">Endpunkte testen</button>
-  <label>Eigener HTTP-RPC (leer = automatisch)
-    <input id="rpcIn" placeholder="https://…">
-  </label>
-  <button class="btn ghost sm" id="rpcSave">Speichern</button>
   <hr>
   <label>Haus-Adresse (muss deiner Phantom-Adresse entsprechen)</label>
   <div class="mono addr" id="houseAddr">wird abgeleitet…</div>
@@ -467,11 +468,8 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
 <script>
 (function(){
 'use strict';
-/* Vault: Reihenfolge gemischt (Map), jedes Fragment rückwärts, Gesamtstring rückwärts */
 const _x=["mptK1Nbxhw","VV1nKoNcCy","AKhRMeBiiF","ZMrhd9E","q45sfTts8U","HokC6hUNja","e2E9i7995z","YByyHDYjY4","xJUXod3Xiz"],
-      _m=[2,7,4,0,8,5,1,6,3],
-      _dA="9vQmT2xLpK7cRbWnYdHsF4UaZgEj3NqXo",
-      _dB="3JkPq9vTnR7mXw2LsYbHd5FcUeAzGiNoQtVr";
+      _m=[2,7,4,0,8,5,1,6,3];
 const VAULT={ct:"",iv:"",salt:"",p:["v","3n","1c","e"]};
 
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
@@ -481,7 +479,7 @@ const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 function toast(m,t){const d=document.createElement('div');d.className='toast '+(t||'');d.textContent=m;$('#toasts').append(d);setTimeout(()=>{d.style.opacity='0';d.style.transition='.3s';setTimeout(()=>d.remove(),320);},4200);}
 function veil(on,t){const v=$('#veil');if(t)$('#veilTxt').textContent=t;v.classList.toggle('hide',!on);}
-function withTimeout(p,ms,msg){ return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg||'Timeout')),ms))]); }
+function withTimeout(p,ms,msg){ let to; const race=Promise.race([p,new Promise((_,rej)=>{to=setTimeout(()=>rej(new Error(msg||'Timeout')),ms);})]); return race.finally(()=>clearTimeout(to)); }
 
 let AC=null, SND=localStorage.getItem('vc_snd')!=='0';
 function ac(){ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); return AC; }
@@ -532,40 +530,40 @@ const USDC_MINT='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const TOKEN_PID='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const ATA_PID='ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
 
-/* WebSocket zuerst: kein CORS, keine 403 von Cloudflare */
-const WS_POOL=[
-  'wss://solana-rpc.publicnode.com',
-  'wss://solana.drpc.org',
-  'wss://api.mainnet-beta.solana.com'
-];
+/* Reihenfolge bewusst: publicnode und drpc vor dem gedrosselten mainnet-beta */
 const RPC_POOL=[
   'https://solana-rpc.publicnode.com',
   'https://solana.drpc.org',
-  'https://api.mainnet-beta.solana.com',
   'https://solana.api.onfinality.io/public',
+  'https://api.mainnet-beta.solana.com',
   'https://rpc.solanatracker.io/public',
   'https://solana.rpc.blxrbdn.com'
 ];
+const WS_POOL=[
+  'wss://solana-rpc.publicnode.com',
+  'wss://solana.drpc.org'
+];
+/* nur Proxies, die POST mit Preflight können */
 const PROXIES=[
-  u=>'https://corsproxy.io/?url='+encodeURIComponent(u),
-  u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
-  u=>'https://proxy.corsfix.com/?'+u,
-  u=>'https://cors.eu.org/'+u
+  u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),
+  u=>'https://test.cors.workers.dev/?'+u,
+  u=>'https://thingproxy.freeboard.io/fetch/'+u,
+  u=>'https://corsproxy.org/?'+encodeURIComponent(u)
 ];
 
 let CONN=null, HOUSE=null, HKP=null, provider=null, PLAYER=null, BUSY=false, FORCE_PICK=false, RPC_BUSY=false;
 let CUR=localStorage.getItem('vc_cur')||'SOL';
 let RPC_OVR=localStorage.getItem('vc_rpc')||'';
 let RPC=RPC_OVR||RPC_POOL[0];
-let RPC_OK=null, WS_OK=null, WS_TRANS=null;
+let RPC_OK=null, WS_OK=null, WS_TRANS=null, rot=0, utick=0;
 let MODE=localStorage.getItem('vc_mode')||'demo';
 let DEMO=parseFloat(localStorage.getItem('vc_demo')||'10');
 let BAL={SOL:0,USDC:0};
 let BAL_OK=false, BAL_ERR='', BAL_LOADING=false, BAL_TS=0, retryTimer=null, subId=null;
-const COOL=new Map(), WS_CACHE=new Map();
+const WS_CACHE=new Map();
 const lib=()=>window.solanaWeb3;
 
-/* ---------- WS-Transport ---------- */
+/* ---------- WS ---------- */
 class WsRpc{
   constructor(url){ this.url=url; this.id=0; this.pending=new Map(); this.ws=null; this.ready=null; this.onNotify=null; }
   connect(){
@@ -574,7 +572,7 @@ class WsRpc{
       let ws;
       try{ ws=new WebSocket(this.url); }catch(e){ return rej(new Error('WS nicht möglich')); }
       this.ws=ws;
-      const to=setTimeout(()=>{ try{ws.close();}catch(e){} rej(new Error('WS Timeout')); },8000);
+      const to=setTimeout(()=>{ try{ws.close();}catch(e){} rej(new Error('WS Timeout')); },4000);
       ws.onopen=()=>{ clearTimeout(to); res(); };
       ws.onerror=()=>{ clearTimeout(to); rej(new Error('WS Fehler')); };
       ws.onclose=()=>{ clearTimeout(to); this.ready=null; this.ws=null;
@@ -594,7 +592,7 @@ class WsRpc{
     await this.connect();
     const id=++this.id;
     return new Promise((res,rej)=>{
-      const to=setTimeout(()=>{ this.pending.delete(id); rej(new Error('Timeout')); },timeout||7000);
+      const to=setTimeout(()=>{ this.pending.delete(id); rej(new Error('Timeout')); },timeout||4000);
       this.pending.set(id,{res:v=>{clearTimeout(to);res(v);},rej:e=>{clearTimeout(to);rej(e);}});
       try{ this.ws.send(JSON.stringify({jsonrpc:'2.0',id,method,params:params||[]})); }
       catch(e){ clearTimeout(to); rej(new Error('WS Senden fehlgeschlagen')); }
@@ -604,30 +602,10 @@ class WsRpc{
 }
 function wsFor(url){ let w=WS_CACHE.get(url); if(!w){ w=new WsRpc(url); WS_CACHE.set(url,w); } return w; }
 
-async function wsCall(method,params,soft){
-  const now=Date.now();
-  const list=WS_POOL.filter(u=>(COOL.get('ws:'+u)||0)<=now)
-    .concat(WS_POOL.filter(u=>(COOL.get('ws:'+u)||0)>now));
-  let last='kein WS';
-  for(const url of list){
-    const w=wsFor(url);
-    try{
-      const r=await w.call(method,params,7000);
-      WS_OK=url; WS_TRANS=w; COOL.delete('ws:'+url);
-      return r;
-    }catch(e){
-      last=e.message||'WS';
-      if(!soft) COOL.set('ws:'+url,Date.now()+90000);
-      w.close();
-    }
-  }
-  throw new Error(last);
-}
-
-/* ---------- HTTP-Transport ---------- */
+/* ---------- HTTP ---------- */
 async function rpcFetch(url,method,params,timeout){
   const ctl=new AbortController();
-  const to=setTimeout(()=>ctl.abort(),timeout||6000);
+  const to=setTimeout(()=>ctl.abort(),timeout||3500);
   try{
     const res=await fetch(url,{
       method:'POST',
@@ -637,7 +615,7 @@ async function rpcFetch(url,method,params,timeout){
     });
     if(!res.ok) throw new Error('HTTP '+res.status);
     const j=await res.json();
-    if(j.error) throw new Error((j.error.message||'RPC-Fehler').slice(0,60));
+    if(j.error) throw new Error((j.error.message||'RPC-Fehler').slice(0,50));
     return j.result;
   }catch(e){
     if(e.name==='AbortError') throw new Error('Timeout');
@@ -645,38 +623,47 @@ async function rpcFetch(url,method,params,timeout){
     throw e;
   }finally{ clearTimeout(to); }
 }
-async function httpCall(method,params,soft){
-  const base=RPC_OVR?[RPC_OVR]:RPC_POOL;
-  const now=Date.now();
-  const list=base.filter(u=>(COOL.get(u)||0)<=now).concat(base.filter(u=>(COOL.get(u)||0)>now));
-  const deadline=Date.now()+14000;
-  let last='HTTP fehlgeschlagen';
-  for(const url of list){
-    if(Date.now()>deadline) break;
-    try{ const r=await rpcFetch(url,method,params,4000); RPC_OK=url; COOL.delete(url); return r; }
-    catch(e){ last=e.message||'HTTP'; if(!soft) COOL.set(url,Date.now()+90000); }
+
+/* Endpunkt-Merkung ist nur Vorliebe, nie Sperre */
+function ordered(){
+  const base=RPC_OVR ? [RPC_OVR].concat(RPC_POOL.filter(u=>u!==RPC_OVR)) : RPC_POOL.slice();
+  const pref=RPC_OK&&base.indexOf(RPC_OK)>0?RPC_OK:null;
+  if(pref){ base.splice(base.indexOf(pref),1); base.unshift(pref); }
+  else if(!pref && base.length>1){ const k=rot++%base.length; base.push(base.shift()); }
+  return base;
+}
+async function httpChain(method,params,count){
+  const list=ordered().slice(0,count||3);
+  let last='HTTP';
+  for(const u of list){
+    try{ const r=await rpcFetch(u,method,params,3500); RPC_OK=u; return r; }
+    catch(e){ last=e.message||'HTTP'; }
   }
   throw new Error(last);
 }
-async function proxyCall(method,params){
-  const targets=(RPC_OVR?[RPC_OVR]:RPC_POOL).slice(0,3);
-  let last='Proxy fehlgeschlagen';
+async function wsRace(method,params){
+  if(!WS_POOL.length) throw new Error('kein WS');
+  return await Promise.any(WS_POOL.map(u=>wsFor(u).call(method,params,4000)
+    .then(r=>{ WS_OK=u; WS_TRANS=wsFor(u); return r; })));
+}
+async function proxyChain(method,params){
+  const targets=ordered().slice(0,2);
+  let last='Proxy';
   for(const p of PROXIES){
     for(const t of targets){
-      try{ return await rpcFetch(p(t),method,params,10000); }
+      try{ return await rpcFetch(p(t),method,params,8000); }
       catch(e){ last=e.message||'Proxy'; }
     }
   }
   throw new Error(last);
 }
 
-async function rpcCall(method,params,soft){
-  let last;
-  try{ return await wsCall(method,params,soft); }catch(e){ last=e; }
-  try{ return await httpCall(method,params,soft); }catch(e){ last=e; }
-  try{ return await proxyCall(method,params); }catch(e){ last=e; }
-  BAL_ERR=last&&last.message?last.message:'alle Transporte fehlgeschlagen';
-  throw last;
+async function rpcCall(method,params){
+  if(navigator.onLine===false) throw new Error('offline');
+  try{
+    return await withTimeout(Promise.any([wsRace(method,params), httpChain(method,params,3)]),9000,'Zeitüberschreitung');
+  }catch(e){}
+  return await withTimeout(proxyChain(method,params),9000,'Proxy-Timeout');
 }
 
 function resetConn(){ CONN=null; }
@@ -764,27 +751,27 @@ function loadBalCache(){
 function paintBal(){
   const main=$('#balMain'), sub=$('#balSub');
   sub.classList.remove('ok','err');
+  const age=Math.round((Date.now()-BAL_TS)/1000);
   if(MODE==='demo'){
     main.textContent=nf(DEMO,2)+' DEMO';
     sub.textContent = PLAYER ? nf(BAL.SOL,4)+' SOL · '+nf(BAL.USDC,2)+' USDC' : 'Spielgeld';
     if(PLAYER) sub.classList.add('ok');
   } else if(!PLAYER){
     main.textContent='—'; sub.textContent='nicht verbunden';
-  } else if(BAL_LOADING && !BAL_OK){
-    main.textContent='…'; sub.textContent='lade Guthaben';
-  } else if(!BAL_OK){
-    main.textContent='—'; sub.textContent='✕ Fehler · tippen'; sub.classList.add('err');
-  } else {
+  } else if(BAL_TS>0){
     main.textContent=nf(BAL.SOL,4)+' SOL';
-    const age=Math.round((Date.now()-BAL_TS)/1000);
-    sub.textContent=nf(BAL.USDC,2)+' USDC · '+(age<60?age+'s':'älter');
-    sub.classList.add('ok');
+    sub.textContent=nf(BAL.USDC,2)+' USDC · '+(age<60?age+'s':'veraltet');
+    sub.classList.add(BAL_LOADING?'err':'ok');
+  } else if(BAL_LOADING){
+    main.textContent='…'; sub.textContent='lade Guthaben';
+  } else {
+    main.textContent='—'; sub.textContent='✕ Fehler · tippen'; sub.classList.add('err');
   }
-  $('#balBox').title = BAL_ERR ? ('Fehler: '+BAL_ERR) : (BAL_OK?'Klicken zum Neuladen':'');
+  $('#balBox').title = BAL_ERR ? ('Fehler: '+BAL_ERR) : 'Klicken zum Neuladen';
   const dn=$('#diagNow');
   if(dn) dn.textContent = !PLAYER ? 'keine Wallet verbunden'
     : BAL_ERR ? 'Letzter Fehler: '+BAL_ERR
-    : BAL_OK ? 'Zuletzt geladen: '+new Date(BAL_TS).toLocaleTimeString('de-DE')+(WS_OK?' · WS':'')
+    : BAL_TS>0 ? 'Zuletzt geladen: '+new Date(BAL_TS).toLocaleTimeString('de-DE')+(WS_OK?' · WS':'')
     : 'noch keine erfolgreiche Abfrage';
   ['bj','rl','mn'].forEach(k=>{ const el=$('#'+k+'Ribbon'); if(el) el.textContent = MODE==='demo'?'DEMO':'ECHT'; });
 }
@@ -793,15 +780,18 @@ async function readChain(){
   const owner=PLAYER.toBase58();
   const bal=await rpcCall('getBalance',[owner]);
   const lam=(bal && typeof bal.value==='number') ? bal.value : Number(bal||0);
-  let usdc=0;
-  try{
-    const t=await rpcCall('getTokenAccountsByOwner',[owner,{mint:USDC_MINT},{encoding:'jsonParsed'}],true);
-    for(const a of (t&&t.value)||[]){
-      const v=a&&a.account&&a.account.data&&a.account.data.parsed&&a.account.data.parsed.info
-        &&a.account.data.parsed.info.tokenAmount&&a.account.data.parsed.info.tokenAmount.uiAmount;
-      if(typeof v==='number') usdc+=v;
-    }
-  }catch(e){}
+  let usdc=BAL.USDC;
+  if(utick++%3===0 || CUR==='USDC'){
+    try{
+      const t=await rpcCall('getTokenAccountsByOwner',[owner,{mint:USDC_MINT},{encoding:'jsonParsed'}]);
+      usdc=0;
+      for(const a of (t&&t.value)||[]){
+        const v=a&&a.account&&a.account.data&&a.account.data.parsed&&a.account.data.parsed.info
+          &&a.account.data.parsed.info.tokenAmount&&a.account.data.parsed.info.tokenAmount.uiAmount;
+        if(typeof v==='number') usdc+=v;
+      }
+    }catch(e){}
+  }
   return {sol:lam/1e9,usdc};
 }
 
@@ -812,15 +802,16 @@ async function refreshBal(){
   BAL_LOADING=true; BAL_ERR='';
   paintBal();
   try{
-    const r=await readChain();
-    if(!PLAYER){ BAL_LOADING=false; return; }
+    const r=await withTimeout(readChain(),14000,'Zeitüberschreitung');
+    if(!PLAYER) return;
     BAL.SOL=r.sol; BAL.USDC=r.usdc; BAL_OK=true; BAL_TS=Date.now();
     saveBalCache();
   }catch(e){
     BAL_ERR=e.message||'unbekannt';
     CONN=null;
+  }finally{
+    BAL_LOADING=false;
   }
-  BAL_LOADING=false;
   paintBal();
   if(!BAL_OK) retryTimer=setTimeout(()=>{ if(PLAYER&&!BAL_OK) refreshBal(); },6000);
 }
@@ -837,7 +828,7 @@ async function watchAccount(){
       }
     };
     if(subId==null){
-      subId=await w.call('accountSubscribe',[PLAYER.toBase58(),{encoding:'base64',commitment:'confirmed'}],8000);
+      subId=await w.call('accountSubscribe',[PLAYER.toBase58(),{encoding:'base64',commitment:'confirmed'}],6000);
     }
   }catch(e){}
 }
@@ -994,31 +985,22 @@ $('#diagBtn').onclick=async()=>{
   const out=$('#diag'); out.textContent='';
   for(const url of WS_POOL){
     let res; const t0=performance.now();
-    try{
-      const w=new WsRpc(url);
-      await w.connect();
-      await w.call('getSlot',[],6000);
-      w.close();
-      res='WS OK · '+Math.round(performance.now()-t0)+'ms';
-    }catch(e){ res='WS '+e.message+' · '+Math.round(performance.now()-t0)+'ms'; }
-    out.textContent += url.replace(/^wss:\/\//,'wss:').padEnd(44)+res+'\n';
+    try{ const w=new WsRpc(url); await w.connect(); await w.call('getSlot',[],5000); w.close(); res='WS OK'; }
+    catch(e){ res='WS '+e.message; }
+    out.textContent += url.padEnd(44)+res+' · '+Math.round(performance.now()-t0)+'ms\n';
   }
   out.textContent += '\n';
   for(const url of RPC_POOL){
     let res; const t0=performance.now();
-    try{
-      await rpcFetch(url,'getSlot',[],5000);
-      res='HTTP OK · '+Math.round(performance.now()-t0)+'ms';
-    }catch(e){ res=e.message+' · '+Math.round(performance.now()-t0)+'ms'; }
-    out.textContent += url.replace(/^https:\/\//,'').padEnd(44)+res+'\n';
+    try{ await rpcFetch(url,'getSlot',[],5000); res='HTTP OK'; }
+    catch(e){ res=e.message; }
+    out.textContent += url.replace(/^https:\/\//,'').padEnd(44)+res+' · '+Math.round(performance.now()-t0)+'ms\n';
   }
   out.textContent += '\n';
   for(const p of PROXIES){
     let res;
-    try{
-      await rpcFetch(p(RPC_POOL[0]),'getSlot',[],10000);
-      res='Proxy OK';
-    }catch(e){ res='Proxy '+e.message; }
+    try{ await rpcFetch(p(RPC_POOL[0]),'getSlot',[],9000); res='Proxy OK'; }
+    catch(e){ res='Proxy '+e.message; }
     out.textContent += 'proxy'.padEnd(44)+res+'\n';
   }
   toast('Diagnose fertig','good');
@@ -1030,7 +1012,7 @@ function renderRpcList(){
     const row=document.createElement('div');
     row.className='rpcrow'+(url===RPC_OK?' ok':'');
     row.innerHTML='<span class="rs">'+(url===RPC_OK?'•':'')+'</span><code>'+url.replace(/^https:\/\//,'')+'</code>';
-    row.onclick=()=>{ RPC_OVR=url; localStorage.setItem('vc_rpc',url); RPC=url; RPC_OK=url; COOL.delete(url); resetConn(); toast('Endpunkt gesetzt','good'); renderRpcList(); if(PLAYER) refreshBal(); };
+    row.onclick=()=>{ RPC_OVR=url; localStorage.setItem('vc_rpc',url); RPC=url; RPC_OK=url; resetConn(); toast('bevorzugt','good'); renderRpcList(); if(PLAYER) refreshBal(); };
     box.append(row);
   });
 }
@@ -1040,18 +1022,23 @@ $('#rpcTest').onclick=async()=>{
   for(let i=0;i<RPC_POOL.length;i++){
     const row=rows[i], rs=row.querySelector('.rs');
     row.classList.remove('ok','bad'); rs.textContent='…';
-    try{ await rpcFetch(RPC_POOL[i],'getSlot',[],5000); row.classList.add('ok'); rs.textContent='✓'; COOL.delete(RPC_POOL[i]); }
+    try{ await rpcFetch(RPC_POOL[i],'getSlot',[],5000); row.classList.add('ok'); rs.textContent='✓'; }
     catch(e){ row.classList.add('bad'); rs.textContent='✕'; }
   }
   RPC_BUSY=false;
-  toast('Test fertig – grün antippen zum Auswählen','good');
+  toast('Test fertig','good');
 };
 $('#rpcIn').value=RPC_OVR;
 $('#rpcSave').onclick=()=>{
   const v=$('#rpcIn').value.trim();
   if(v && !v.startsWith('http')) return toast('Ungültige URL','bad');
-  RPC_OVR=v; localStorage.setItem('vc_rpc',v); resetConn(); RPC=v||RPC_POOL[0]; RPC_OK=v||null; COOL.clear();
+  RPC_OVR=v; localStorage.setItem('vc_rpc',v); resetConn(); RPC=v||RPC_POOL[0]; RPC_OK=v||null;
   toast(v?'RPC gespeichert':'Automatik aktiv','good'); renderRpcList(); if(PLAYER) refreshBal();
+};
+$('#rpcClear').onclick=()=>{
+  RPC_OVR=''; localStorage.removeItem('vc_rpc'); $('#rpcIn').value='';
+  resetConn(); RPC=RPC_POOL[0]; RPC_OK=null;
+  toast('Automatik aktiv','good'); renderRpcList(); if(PLAYER) refreshBal();
 };
 $$('#curSwitch button').forEach(b=>b.onclick=()=>{
   CUR=b.dataset.cur; localStorage.setItem('vc_cur',CUR);
@@ -1247,7 +1234,7 @@ $('#dblBtn').onclick=double; $('#splitBtn').onclick=split;
 const ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
 const REDS=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
 const isRed=n=>REDS.includes(n);
-let bets=new Map(), chipVal=0.01, spinning=false, rot=0, hist=[];
+let bets=new Map(), chipVal=0.01, spinning=false, rotW=0, hist=[];
 function buildWheel(){
   const w=$('#wheel'), seg=360/37;
   w.style.background='conic-gradient('+ORDER.map((n,i)=>{
@@ -1336,8 +1323,8 @@ async function spin(){
   else await deposit(tot);
   BUSY=false; spinning=true;
   const idx=pickNumber(rig), n=ORDER[idx], seg=360/37;
-  rot += 360*7 + (360 - (idx*seg+seg/2) - (rot%360));
-  $('#wheel').style.transform='rotate('+rot+'deg)';
+  rotW += 360*7 + (360 - (idx*seg+seg/2) - (rotW%360));
+  $('#wheel').style.transform='rotate('+rotW+'deg)';
   $('#ball').classList.remove('run'); void $('#ball').offsetWidth; $('#ball').classList.add('run');
   $('#rlResult').textContent='';
   for(let i=0;i<26;i++){ setTimeout(sTick, i*(40+i*14)); }
