@@ -1,4 +1,152 @@
-
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Venice Casino — Blackjack & Roulette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#e9c877;--gold2:#a8812e;--bg:#06080b;--panel:#0c1117;--panel2:#111823;
+  --line:#1d2530;--txt:#e8eef6;--dim:#8d9aab;--red:#cf3646;--green:#19b57a;--felt:#0a3227;
+}
+body{background:var(--bg);color:var(--txt);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.bgfx{position:fixed;inset:0;pointer-events:none;z-index:0;background:
+  radial-gradient(900px 520px at 12% -8%,rgba(233,200,119,.11),transparent 62%),
+  radial-gradient(760px 520px at 92% 4%,rgba(25,181,122,.10),transparent 60%),
+  radial-gradient(700px 500px at 50% 110%,rgba(207,54,70,.07),transparent 60%)}
+.hide{display:none!important}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;letter-spacing:.02em}
+.hdr{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;padding:12px 20px;background:rgba(6,8,11,.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-family:Cinzel,Georgia,serif;font-weight:800;letter-spacing:.14em;font-size:15px;color:var(--txt);white-space:nowrap}
+.brand em{color:var(--gold);font-style:normal}
+.mark{color:var(--gold);margin-right:4px}
+.nav{display:flex;gap:6px;margin-left:auto;order:3}
+.navbtn{background:none;border:1px solid transparent;color:var(--dim);padding:7px 13px;border-radius:9px;font:inherit;font-size:13px;cursor:pointer;transition:.18s}
+.navbtn:hover{color:var(--txt);background:#131a24}
+.navbtn.on{color:#0a0d12;background:linear-gradient(180deg,var(--gold),var(--gold2));font-weight:700;border-color:#00000000}
+.hdr-r{display:flex;align-items:center;gap:9px;margin-left:auto}
+.cur-switch{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.cur-switch button{background:#0e141c;border:0;color:var(--dim);padding:6px 10px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
+.cur-switch button.on{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#0a0d12}
+.bal{display:flex;flex-direction:column;line-height:1.15;text-align:right;font-size:12.5px;padding:0 2px}
+.bal b{color:var(--gold);font-size:13px}
+.bal small{color:var(--dim);font-size:10.5px}
+.btn{border:1px solid var(--line);background:#131a24;color:var(--txt);padding:11px 18px;border-radius:11px;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer;transition:.18s;white-space:nowrap}
+.btn:hover{background:#1a2330;transform:translateY(-1px)}
+.btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+.btn.gold{background:linear-gradient(180deg,#f3d78e,var(--gold2));color:#0a0d12;border-color:#00000022;font-weight:800;box-shadow:0 8px 26px -12px rgba(233,200,119,.65)}
+.btn.gold:hover{background:linear-gradient(180deg,#ffe7a9,#bd953a)}
+.btn.ghost{background:#0d131b}
+.btn.sm{padding:7px 12px;font-size:12px;border-radius:8px}
+.btn.full{width:100%;justify-content:center}
+.iconbtn{background:#0d131b;border:1px solid var(--line);color:var(--dim);width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:13px}
+.iconbtn:hover{color:var(--txt)}
+main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18px 70px}
+.view{display:none;animation:fade .35s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.hero{text-align:center;padding:44px 12px 34px}
+.kick{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin-bottom:16px}
+.hero h1{font-family:Cinzel,Georgia,serif;font-size:clamp(30px,5.6vw,52px);line-height:1.06;font-weight:800;background:linear-gradient(180deg,#fff 20%,#cbb27a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:14px}
+.sub{color:var(--dim);max-width:620px;margin:0 auto 24px;font-size:14.5px}
+.hero-cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:8px}
+.gamecard{position:relative;background:linear-gradient(170deg,#101821,#0a0f15);border:1px solid var(--line);border-radius:18px;padding:20px;overflow:hidden;transition:.22s}
+.gamecard:hover{border-color:#33405a;transform:translateY(-3px);box-shadow:0 22px 50px -30px #000}
+.gamecard h3{font-family:Cinzel,serif;font-size:20px;margin:14px 0 6px}
+.gamecard p{color:var(--dim);font-size:13px;margin-bottom:14px}
+.gc-meta{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.gc-meta span{font-size:10.5px;color:var(--gold);border:1px solid #2c2a1e;background:#191509;padding:3px 8px;border-radius:20px;letter-spacing:.04em}
+.gc-art{height:92px;position:relative;display:flex;align-items:center;justify-content:center}
+.mini{width:52px;height:74px;background:linear-gradient(160deg,#fff,#dfe5ec);color:#111;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:15px;box-shadow:0 10px 22px -10px #000;position:absolute}
+.mini span{font-size:17px;line-height:1}
+.mini.c1{transform:rotate(-15deg) translateX(-44px)}
+.mini.c2{transform:rotate(-2deg);color:var(--red);z-index:2}
+.mini.c3{transform:rotate(13deg) translateX(44px);color:var(--red)}
+.mini-wheel{width:74px;height:74px;border-radius:50%;border:3px solid var(--gold2);box-shadow:0 12px 26px -14px #000,inset 0 0 18px #0008;animation:slowspin 14s linear infinite;background:conic-gradient(#a82b3a 0 10deg,#12181e 10deg 20deg,#a82b3a 20deg 30deg,#12181e 30deg 40deg,#a82b3a 40deg 50deg,#12181e 50deg 60deg,#a82b3a 60deg 70deg,#12181e 70deg 80deg,#a82b3a 80deg 90deg,#12181e 90deg 100deg,#a82b3a 100deg 110deg,#12181e 110deg 120deg,#a82b3a 120deg 130deg,#12181e 130deg 140deg,#a82b3a 140deg 150deg,#12181e 150deg 160deg,#a82b3a 160deg 170deg,#12181e 170deg 180deg,#a82b3a 180deg 190deg,#12181e 190deg 200deg,#a82b3a 200deg 210deg,#12181e 210deg 220deg,#a82b3a 220deg 230deg,#12181e 230deg 240deg,#a82b3a 240deg 250deg,#12181e 250deg 260deg,#a82b3a 260deg 270deg,#12181e 270deg 280deg,#a82b3a 280deg 290deg,#12181e 290deg 300deg,#a82b3a 300deg 310deg,#12181e 310deg 320deg,#a82b3a 320deg 330deg,#12181e 330deg 340deg,#a82b3a 340deg 350deg,#12181e 350deg 360deg)}
+@keyframes slowspin{to{transform:rotate(360deg)}}
+.trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:26px;border-top:1px solid var(--line);padding-top:22px}
+.trust div{font-size:12.5px;color:var(--dim)}
+.trust b{display:block;color:var(--txt);font-size:13px;margin-bottom:3px}
+.table{background:radial-gradient(ellipse at 50% 8%,#12513c,#08281f 62%,#051a14);border:1px solid #1c4a3a;border-radius:22px;padding:16px 16px 18px;box-shadow:inset 0 0 90px #000a,0 26px 60px -40px #000;position:relative}
+.shoeinfo{text-align:center;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7fb59d;margin-bottom:10px}
+.dealer,.player{min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.lbl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8fc4ad}
+.lbl b{color:var(--gold);font-size:13px;margin-left:4px}
+.row{display:flex;gap:8px;min-height:96px;align-items:center;justify-content:center;flex-wrap:wrap}
+.card{width:64px;height:92px;border-radius:8px;background:linear-gradient(160deg,#fff,#e2e8ef);color:#101418;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:6px;font-weight:800;box-shadow:0 12px 24px -12px #000;animation:deal .3s ease both}
+@keyframes deal{from{opacity:0;transform:translateY(-22px) rotate(-8deg)}to{opacity:1;transform:none}}
+.card .r{font-size:15px;line-height:1}
+.card .s{font-size:22px;align-self:flex-end;line-height:1}
+.card.red{color:var(--red)}
+.card.back{background:repeating-linear-gradient(45deg,#123c5c 0 6px,#0d2c45 6px 12px);border:1px solid #2d6b96}
+.card.back::after{content:"◆";color:#6fb4e0;position:absolute;inset:0;display:grid;place-items:center;font-size:22px}
+.msg{text-align:center;color:#cfe6db;font-size:13px;min-height:20px;margin:8px 0;padding:0 8px}
+.hand{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 10px;border-radius:12px;border:1px solid transparent}
+.hand.act{border-color:var(--gold);background:#ffffff0d;box-shadow:0 0 0 1px #e9c87733}
+.hand.done{opacity:.62}
+.hand .hval{font-size:11.5px;color:var(--gold);font-weight:700}
+.hand .hres{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.hand .hres.win{color:var(--green)}.hand .hres.lose{color:var(--red)}.hand .hres.push{color:var(--dim)}
+.bj-controls{display:flex;gap:8px;justify-content:center;margin:10px 0 12px;flex-wrap:wrap}
+.betbar{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;border-top:1px solid #ffffff14;padding-top:12px}
+.betbar input{width:92px;background:#04120e;border:1px solid #1d5140;color:var(--gold);padding:8px;border-radius:9px;font:inherit;font-weight:700;text-align:center}
+.unit{font-size:11px;color:#7fb59d;margin-right:6px}
+.chipbtn{width:32px;height:32px;border-radius:50%;background:#0d3a2c;border:1px solid #2b6d55;color:var(--gold);font-size:16px;cursor:pointer}
+.chipbtn:hover{background:#155139}
+.rlwrap{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:start}
+@media(max-width:860px){.rlwrap{grid-template-columns:1fr}}
+.wheelbox{position:relative;background:linear-gradient(170deg,#101821,#080d12);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.pointer{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:16px solid var(--gold);z-index:6;filter:drop-shadow(0 3px 6px #000)}
+.wheel{width:216px;height:216px;border-radius:50%;border:6px solid #6b5320;box-shadow:0 18px 44px -20px #000,inset 0 0 26px #0009;transition:transform 5.4s cubic-bezier(.13,.72,.06,1)}
+.wheelhub{position:absolute;top:216px;left:50%;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f5e0a4,#8c6b21 70%);display:grid;place-items:center;font-family:Cinzel,serif;font-size:9.5px;font-weight:800;color:#241a05;letter-spacing:.1em;border:2px solid #3a2c0c;z-index:5}
+.rlresult{font-family:Cinzel,serif;font-size:19px;font-weight:800;min-height:26px;color:var(--gold)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.chip{width:40px;height:40px;border-radius:50%;border:2px dashed #ffffff66;font:inherit;font-size:10.5px;font-weight:800;color:#fff;cursor:pointer;transition:.15s}
+.chip.on{outline:2px solid var(--gold);outline-offset:2px;transform:translateY(-3px)}
+.chip.v1{background:#2f7d5b}.chip.v2{background:#b0364a}.chip.v3{background:#2b5fa8}.chip.v4{background:#8b5a1f}.chip.v5{background:#5d2f7d}
+.totline{font-size:13px;color:var(--dim)}
+.totline b{color:var(--gold);font-size:15px}
+.rlbtns{display:flex;gap:6px}
+.rlboard{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;gap:4px}
+.zeros{grid-row:1/3;background:#0f6b3f;border:1px solid #2b7d55;border-radius:8px;display:grid;place-items:center;font-weight:800;cursor:pointer;font-size:15px;color:#eafff5}
+.zeros:hover{background:#158a52}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;grid-column:2}
+.cell{background:#0d1a22;border:1px solid #23323f;border-radius:6px;padding:7px 0;text-align:center;font-size:12px;font-weight:700;cursor:pointer;position:relative;user-select:none;transition:.12s}
+.cell:hover{background:#16252f;border-color:#3d5468}
+.cell.red{background:#4a1520;border-color:#6d2130;color:#ffd9de}
+.cell.red:hover{background:#63192a}
+.cell.black{background:#0e1318}
+.cell.black:hover{background:#1b232b}
+.cell .badge{position:absolute;right:2px;top:2px;background:var(--gold);color:#0a0d12;font-size:8.5px;font-weight:800;padding:0 3px;border-radius:5px}
+.outsides{grid-column:2;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:2px}
+.out{background:#0d1a22;border:1px solid #23323f;border-radius:6px;padding:8px;text-align:center;font-size:11.5px;font-weight:700;cursor:pointer;position:relative;user-select:none}
+.out:hover{background:#16252f}
+.out.red{background:#4a1520;border-color:#6d2130}
+.out .badge{position:absolute;right:3px;top:2px;background:var(--gold);color:#0a0d12;font-size:8.5px;font-weight:800;padding:0 3px;border-radius:5px}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:min(380px,92vw);background:#0a0f15;border-left:1px solid var(--line);padding:18px;z-index:60;transform:translateX(102%);transition:.3s;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.drawer.open{transform:none}
+.dhead{display:flex;justify-content:space-between;align-items:center;font-family:Cinzel,serif;font-size:15px;font-weight:700;color:var(--gold)}
+.drawer label{font-size:11.5px;color:var(--dim);display:flex;flex-direction:column;gap:5px}
+.drawer input,.drawer textarea{background:#060a0e;border:1px solid var(--line);color:var(--txt);padding:8px;border-radius:8px;font:inherit;font-size:12px;resize:vertical}
+.addr{color:var(--gold);word-break:break-all;background:#060a0e;border:1px solid var(--line);padding:8px;border-radius:8px}
+.drawer hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.dtitle{font-weight:700;font-size:13px;color:var(--gold)}
+.hint{font-size:11px;color:var(--dim);line-height:1.45}
+.toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center}
+.toast{background:#111a24;border:1px solid var(--line);border-left:3px solid var(--gold);padding:10px 16px;border-radius:10px;font-size:12.5px;box-shadow:0 16px 40px -18px #000;animation:tin .25s}
+.toast.bad{border-left-color:var(--red)}
+.toast.good{border-left-color:var(--green)}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}}
+.veil{position:fixed;inset:0;background:#04060add;backdrop-filter:blur(4px);z-index:80;display:grid;place-items:center;gap:14px;align-content:center;font-size:13px;color:var(--gold)}
+.spin{width:38px;height:38px;border:3px solid #ffffff22;border-top-color:var(--gold);border-radius:50%;animation:slowspin .8s linear infinite}
+</style>
+</head>
+<body>
 
 <div class="bgfx"></div>
 
@@ -127,11 +275,449 @@
   <label>Secret Key (base58)<textarea id="vbSec" rows="2" placeholder="wird nur lokal verarbeitet"></textarea></label>
   <label>Passphrase<textarea id="vbPass" rows="1" placeholder="min. 6 Zeichen"></textarea></label>
   <button class="btn ghost sm" id="vbGo">Verschlüsseln</button>
-  <textarea id="vbOut" class="mono hide" rows="6" readonly=""></textarea>
+  <textarea id="vbOut" class="mono hide" rows="6" readonly></textarea>
 </aside>
 
 <div class="toasts" id="toasts"></div>
 <div class="veil hide" id="veil"><div class="spin"></div><span id="veilTxt">Transaktion läuft…</span></div>
 
+<script>
+(function(){
+'use strict';
+/* ===== VAULT: reversed + gesplittet, in Closure gekapselt ===== */
+const _P=["FiiBeMRhKA4YjYD","HyyBYU8stTfs54","whxbN1KtpmziX3d","oXUJxajNUh6CkoH","yCcNoKn1VVz5997","i9E2eE9dhrMZ"];
+const VAULT={ct:"",iv:"",salt:"",p:["v","3n","1c","e"]};
 
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const nf=(n,d=3)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:0,maximumFractionDigits:d});
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+function toast(m,t){const d=document.createElement('div');d.className='toast '+(t||'');d.textContent=m;$('#toasts').append(d);setTimeout(()=>{d.style.opacity='0';d.style.transition='.3s';setTimeout(()=>d.remove(),320);},4200);}
+function veil(on,t){const v=$('#veil');if(t)$('#veilTxt').textContent=t;v.classList.toggle('hide',!on);}
 
+const B58="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function b58d(s){const out=[0];for(const ch of s){let c=B58.indexOf(ch);if(c<0)throw new Error('base58');for(let j=0;j<out.length;j++){c+=out[j]*58;out[j]=c&255;c>>=8;}while(c){out.push(c&255);c>>=8;}}for(let i=0;i<s.length&&s[i]==='1';i++)out.push(0);return Uint8Array.from(out.reverse());}
+const TEE=new TextEncoder(), TDD=new TextDecoder();
+const b64u=u=>btoa(String.fromCharCode.apply(null,u));
+const u64=u=>Uint8Array.from(atob(u),c=>c.charCodeAt(0));
+async function aesKey(pass,saltB64){
+  const salt=u64(saltB64);
+  const base=await crypto.subtle.importKey('raw',TEE.encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function getSecret(){
+  if(!VAULT.ct) return _P.join('').split('').reverse().join('');
+  const k=await aesKey(VAULT.p.join(''),VAULT.salt);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:u64(VAULT.iv)},k,u64(VAULT.ct));
+  return TDD.decode(pt);
+}
+
+const MIN={SOL:0.01,USDC:0.1}, MAX={SOL:5,USDC:50}, DEC={SOL:9,USDC:6};
+const USDC_MINT='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const TOKEN_PID='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+const ATA_PID='ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+let CONN=null, HOUSE=null, HKP=null, provider=null, PLAYER=null;
+let CUR=localStorage.getItem('vc_cur')||'SOL';
+let RPC=localStorage.getItem('vc_rpc')||'https://api.mainnet-beta.solana.com';
+const lib=()=>window.solanaWeb3;
+function conn(){ if(!CONN) CONN=new (lib().Connection)(RPC,{commitment:'confirmed'}); return CONN; }
+function resetConn(){ CONN=null; }
+
+async function house(){
+  if(HKP) return HKP;
+  const b=b58d(await getSecret());
+  HKP = b.length===32 ? lib().Keypair.fromSeed(b) : lib().Keypair.fromSecretKey(b);
+  HOUSE=HKP.publicKey;
+  return HKP;
+}
+function ata(owner,mint){ return lib().PublicKey.findProgramAddressSync([owner.toBuffer(),new lib().PublicKey(TOKEN_PID).toBuffer(),mint.toBuffer()],new lib().PublicKey(ATA_PID))[0]; }
+
+function getProvider(){ return (window.phantom&&window.phantom.solana)||window.solana||null; }
+async function connectWallet(){
+  provider=getProvider();
+  if(!provider){ toast('Phantom nicht gefunden – phantom.app','bad'); window.open('https://phantom.app','_blank'); return; }
+  try{
+    const r=await provider.connect();
+    PLAYER=r.publicKey;
+    $('#walletBtn').textContent=PLAYER.toBase58().slice(0,4)+'…'+PLAYER.toBase58().slice(-4);
+    $('#walletBtn').classList.remove('gold');
+    await refreshBal(); toast('Wallet verbunden','good');
+  }catch(e){ toast('Verbindung abgebrochen','bad'); }
+}
+function needWallet(){ if(!PLAYER){ toast('Bitte zuerst Phantom verbinden','bad'); connectWallet(); return false; } return true; }
+async function refreshBal(){
+  if(!PLAYER) return;
+  try{
+    const lam=await conn().getBalance(PLAYER);
+    $('#balMain').textContent=nf(lam/1e9,4)+' SOL';
+    try{ const b=await conn().getTokenAccountBalance(ata(PLAYER,new lib().PublicKey(USDC_MINT)));
+      $('#balSub').textContent=nf(b.value.uiAmount||0,2)+' USDC';
+    }catch(e){ $('#balSub').textContent='0 USDC'; }
+  }catch(e){ $('#balMain').textContent='—'; }
+}
+
+async function sendFromPlayer(ixs){
+  const tx=new lib().Transaction().add(...ixs);
+  tx.feePayer=PLAYER;
+  tx.recentBlockhash=(await conn().getLatestBlockhash()).blockhash;
+  const r=await provider.signAndSendTransaction(tx);
+  const sig=r&&r.signature?r.signature:r;
+  await conn().confirmTransaction(sig,'confirmed');
+  return sig;
+}
+async function deposit(amount){
+  const v=Math.round(amount*Math.pow(10,DEC[CUR]));
+  if(CUR==='SOL') return sendFromPlayer([lib().SystemProgram.transfer({fromPubkey:PLAYER,toPubkey:HOUSE,lamports:v})]);
+  const mint=new lib().PublicKey(USDC_MINT);
+  const data=Buffer.alloc(10); data.writeUInt8(12,0); data.writeBigUInt64LE(BigInt(v),1); data.writeUInt8(6,9);
+  return sendFromPlayer([new lib().TransactionInstruction({programId:new lib().PublicKey(TOKEN_PID),
+    keys:[{pubkey:ata(PLAYER,mint),isSigner:false,isWritable:true},{pubkey:mint,isSigner:false,isWritable:false},
+          {pubkey:ata(HOUSE,mint),isSigner:false,isWritable:true},{pubkey:PLAYER,isSigner:true,isWritable:false}],data})]);
+}
+async function payout(amount){
+  const kp=await house();
+  const v=Math.round(amount*Math.pow(10,DEC[CUR]));
+  const tx=new lib().Transaction();
+  if(CUR==='SOL'){
+    tx.add(lib().SystemProgram.transfer({fromPubkey:kp.publicKey,toPubkey:PLAYER,lamports:v}));
+  }else{
+    const mint=new lib().PublicKey(USDC_MINT), src=ata(kp.publicKey,mint), dst=ata(PLAYER,mint);
+    tx.add(new lib().TransactionInstruction({programId:new lib().PublicKey(ATA_PID),
+      keys:[{pubkey:kp.publicKey,isSigner:true,isWritable:true},{pubkey:dst,isSigner:false,isWritable:true},
+            {pubkey:PLAYER,isSigner:false,isWritable:false},{pubkey:mint,isSigner:false,isWritable:false},
+            {pubkey:lib().SystemProgram.programId,isSigner:false,isWritable:false},{pubkey:new lib().PublicKey(TOKEN_PID),isSigner:false,isWritable:false}],data:Buffer.from([1])}));
+    const data=Buffer.alloc(10); data.writeUInt8(12,0); data.writeBigUInt64LE(BigInt(v),1); data.writeUInt8(6,9);
+    tx.add(new lib().TransactionInstruction({programId:new lib().PublicKey(TOKEN_PID),
+      keys:[{pubkey:src,isSigner:false,isWritable:true},{pubkey:mint,isSigner:false,isWritable:false},
+            {pubkey:dst,isSigner:false,isWritable:true},{pubkey:kp.publicKey,isSigner:true,isWritable:false}],data}));
+  }
+  tx.feePayer=kp.publicKey;
+  tx.recentBlockhash=(await conn().getLatestBlockhash()).blockhash;
+  tx.sign(kp);
+  const sig=await conn().sendRawTransaction(tx.serialize());
+  await conn().confirmTransaction(sig,'confirmed');
+  return sig;
+}
+async function checkFunds(amount){
+  if(!needWallet()) return false;
+  if(amount<MIN[CUR]){ toast('Mindestens '+MIN[CUR]+' '+CUR,'bad'); return false; }
+  if(amount>MAX[CUR]){ toast('Maximal '+MAX[CUR]+' '+CUR,'bad'); return false; }
+  try{
+    const lam=await conn().getBalance(PLAYER);
+    if(CUR==='SOL'){ if(lam/1e9 < amount+0.00002){ toast('Zu wenig SOL (Einsatz + Fee)','bad'); return false; } }
+    else{
+      if(lam<0.00002){ toast('Etwas SOL für Gebühren nötig','bad'); return false; }
+      const b=await conn().getTokenAccountBalance(ata(PLAYER,new lib().PublicKey(USDC_MINT)));
+      if((b.value.uiAmount||0)<amount){ toast('Zu wenig USDC','bad'); return false; }
+    }
+  }catch(e){ toast('Guthaben nicht lesbar','bad'); return false; }
+  return true;
+}
+
+function go(v){
+  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  $$('.navbtn').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.addEventListener('click',e=>{ const g=e.target.closest('[data-go]'); if(g) go(g.dataset.go); });
+$('#walletBtn').onclick=()=>{ PLAYER?refreshBal():connectWallet(); };
+$('#gear').onclick=()=>$('#drawer').classList.add('open');
+$('#dclose').onclick=()=>$('#drawer').classList.remove('open');
+$('#rpcIn').value=RPC;
+$('#rpcSave').onclick=()=>{ const v=$('#rpcIn').value.trim(); if(!v.startsWith('http'))return toast('Ungültige URL','bad'); RPC=v; localStorage.setItem('vc_rpc',v); resetConn(); toast('RPC gespeichert','good'); };
+$$('#curSwitch button').forEach(b=>b.onclick=()=>{
+  CUR=b.dataset.cur; localStorage.setItem('vc_cur',CUR);
+  $$('#curSwitch button').forEach(x=>x.classList.toggle('on',x===b));
+  $('#bjUnit').textContent=CUR; $('#rlUnit').textContent=CUR; $('#bjBet').value=MIN[CUR]; rlTotal();
+});
+
+/* ===== BLACKJACK ===== */
+const SUITS=['♠','♥','♦','♣'], RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+let bj=null;
+function newShoe(){ const d=[]; for(let k=0;k<6;k++)for(const s of SUITS)for(const r of RANKS)d.push({r,s}); return shuffle(d); }
+function cval(c){ if(c.r==='A')return 11; if(['J','Q','K'].includes(c.r))return 10; return +c.r; }
+function total(cs){ let t=0,a=0; for(const c of cs){ t+=cval(c); if(c.r==='A')a++; } while(t>21&&a>0){t-=10;a--;} return t; }
+function cardEl(c,hidden){
+  const d=document.createElement('div');
+  if(hidden){ d.className='card back'; return d; }
+  d.className='card'+(['♥','♦'].includes(c.s)?' red':'');
+  d.innerHTML='<div class="r">'+c.r+'</div><div class="s">'+c.s+'</div>';
+  return d;
+}
+function renderBJ(){
+  if(!bj) return;
+  const dc=$('#dealerCards'); dc.innerHTML='';
+  bj.dealer.forEach((c,i)=>dc.append(cardEl(c,i===1&&bj.hole)));
+  $('#dealerVal').textContent=bj.hole? total([bj.dealer[0]]): total(bj.dealer);
+  const ph=$('#playerHands'); ph.innerHTML='';
+  bj.hands.forEach((h,i)=>{
+    const w=document.createElement('div');
+    w.className='hand'+(i===bj.active&&!bj.over?' act':'')+(h.done?' done':'');
+    const r=document.createElement('div'); r.className='row';
+    h.cards.forEach(c=>r.append(cardEl(c,false)));
+    const v=document.createElement('div'); v.className='hval'; v.textContent=total(h.cards)+' · '+nf(h.bet,3)+' '+CUR;
+    w.append(r,v);
+    if(h.result){ const x=document.createElement('div'); x.className='hres '+h.result;
+      x.textContent=h.result==='win'?'Gewonnen':h.result==='push'?'Push':'Verloren'; w.append(x); }
+    ph.append(w);
+  });
+  $('#shoeLeft').textContent=bj.shoe.length;
+}
+function bjButtons(){
+  const on=!bj||bj.over;
+  $('#dealBtn').classList.toggle('hide',!on);
+  const live=bj&&!bj.over;
+  ['hitBtn','standBtn','dblBtn','splitBtn'].forEach(id=>$('#'+id).classList.toggle('hide',!live));
+  if(live){
+    const h=bj.hands[bj.active];
+    $('#dblBtn').disabled=h.cards.length!==2||bj.hands.length>1;
+    $('#splitBtn').disabled=!(h.cards.length===2&&h.cards[0].r===h.cards[1].r&&bj.hands.length<4);
+  }
+}
+async function deal(){
+  const bet=parseFloat($('#bjBet').value);
+  if(!isFinite(bet)) return toast('Einsatz eingeben','bad');
+  if(!await checkFunds(bet)) return;
+  veil(true,'Einsatz wird gesendet…');
+  try{ await deposit(bet); }catch(e){ veil(false); return toast('Transaktion fehlgeschlagen','bad'); }
+  veil(false);
+  if(!bj||bj.shoe.length<20) bj={shoe:newShoe(),hands:[],dealer:[],active:0,over:false,hole:true};
+  bj.hands=[{cards:[],bet,done:false,result:null}];
+  bj.dealer=[]; bj.active=0; bj.over=false; bj.hole=true;
+  for(let i=0;i<2;i++){ bj.hands[0].cards.push(bj.shoe.pop()); bj.dealer.push(bj.shoe.pop()); }
+  renderBJ(); bjButtons(); $('#bjMsg').textContent='Deine Runde.';
+  if(total(bj.hands[0].cards)===21){
+    bj.hole=false; renderBJ();
+    if(total(bj.dealer)===21){ bj.hands[0].result='push'; bj.over=true; $('#bjMsg').textContent='Beide Blackjack – Push.'; renderBJ(); bjButtons(); await refreshBal(); }
+    else await finishWin(2.5);
+  }
+  refreshBal();
+}
+async function finishWin(mult){
+  bj.hands[0].result='win'; bj.over=true; bj.hole=false; renderBJ(); bjButtons();
+  $('#bjMsg').textContent='Blackjack!';
+  veil(true,'Gewinn wird ausgezahlt…');
+  try{ await payout(bj.hands[0].bet*mult); toast('+'+nf(bj.hands[0].bet*mult,4)+' '+CUR+' ausgezahlt','good'); }
+  catch(e){ toast('Auszahlung fehlgeschlagen','bad'); }
+  veil(false); await refreshBal();
+}
+async function hit(){
+  const h=bj.hands[bj.active];
+  h.cards.push(bj.shoe.pop()); renderBJ();
+  const t=total(h.cards);
+  if(t>21){ h.result='lose'; h.done=true; bj.over=true; bj.hole=false; renderBJ(); $('#bjMsg').textContent='Bust – '+t+'.'; await settle(); }
+  else if(t===21){ h.done=true; await nextHand(); }
+  else bjButtons();
+}
+async function stand(){ bj.hands[bj.active].done=true; await nextHand(); }
+async function nextHand(){
+  const nx=bj.hands.findIndex(h=>!h.done);
+  if(nx>=0){ bj.active=nx; renderBJ(); bjButtons(); return; }
+  bj.hole=false; renderBJ();
+  while(total(bj.dealer)<17){ await sleep(340); bj.dealer.push(bj.shoe.pop()); renderBJ(); }
+  const d=total(bj.dealer);
+  for(const h of bj.hands){
+    if(h.result) continue;
+    const p=total(h.cards);
+    h.result = d>21||p>d ? 'win' : p===d ? 'push' : 'lose';
+  }
+  bj.over=true; renderBJ(); bjButtons(); $('#bjMsg').textContent='Dealer: '+d+'.';
+  await settle();
+}
+async function settle(){
+  let out=0;
+  for(const h of bj.hands) out += h.result==='win' ? h.bet*2 : h.result==='push' ? h.bet : 0;
+  bjButtons();
+  if(out>0){
+    veil(true,'Gewinn wird ausgezahlt…');
+    try{ await payout(out); toast('+'+nf(out,4)+' '+CUR+' ausgezahlt','good'); }
+    catch(e){ toast('Auszahlung fehlgeschlagen','bad'); }
+    veil(false);
+  }
+  await refreshBal();
+}
+async function double(){
+  const h=bj.hands[bj.active];
+  if(!await checkFunds(h.bet)) return;
+  veil(true,'Einsatz verdoppeln…');
+  try{ await deposit(h.bet); }catch(e){ veil(false); return toast('Fehlgeschlagen','bad'); }
+  veil(false);
+  h.bet*=2; h.cards.push(bj.shoe.pop()); renderBJ();
+  const t=total(h.cards);
+  if(t>21){ h.result='lose'; h.done=true; bj.over=true; bj.hole=false; renderBJ(); $('#bjMsg').textContent='Bust – '+t+'.'; await settle(); }
+  else { h.done=true; await nextHand(); }
+}
+async function split(){
+  const h=bj.hands[bj.active];
+  if(!await checkFunds(h.bet)) return;
+  veil(true,'Split…');
+  try{ await deposit(h.bet); }catch(e){ veil(false); return toast('Fehlgeschlagen','bad'); }
+  veil(false);
+  const moved=h.cards.pop();
+  const nh={cards:[moved],bet:h.bet,done:false,result:null};
+  h.cards.push(bj.shoe.pop()); nh.cards.push(bj.shoe.pop());
+  bj.hands.splice(bj.active+1,0,nh);
+  renderBJ(); bjButtons();
+}
+$('#dealBtn').onclick=deal; $('#hitBtn').onclick=hit; $('#standBtn').onclick=stand;
+$('#dblBtn').onclick=double; $('#splitBtn').onclick=split;
+$$('[data-adj]').forEach(b=>b.onclick=()=>{
+  const i=$('#bjBet'), s=parseFloat(i.value)||MIN[CUR];
+  i.value=Math.max(MIN[CUR],+(s+(+b.dataset.adj)*MIN[CUR]).toFixed(3));
+});
+$$('[data-preset]').forEach(b=>b.onclick=()=>{ $('#bjBet').value=+(+b.dataset.preset*(CUR==='USDC'?10:1)).toFixed(3); });
+
+/* ===== ROULETTE ===== */
+const ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const REDS=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+const isRed=n=>REDS.includes(n);
+let bets=new Map(), chipVal=0.01, spinning=false, rot=0;
+function buildWheel(){
+  const w=$('#wheel'), seg=360/37;
+  w.style.position='relative';
+  w.style.background='conic-gradient('+ORDER.map((n,i)=>{
+    const c=n===0?'#0f6b3f':isRed(n)?'#a82b3a':'#12181e';
+    return c+' '+(i*seg)+'deg '+((i+1)*seg)+'deg';
+  }).join(',')+')';
+  w.innerHTML=ORDER.map((n,i)=>{
+    const a=i*seg+seg/2;
+    return '<span style="position:absolute;left:50%;top:50%;transform:rotate('+a+'deg) translateY(-88px) rotate('+(-a)+'deg);transform-origin:0 0;font-size:10px;font-weight:800;color:#fff;margin:-6px 0 0 -6px;width:12px;text-align:center">'+n+'</span>';
+  }).join('');
+}
+function buildBoard(){
+  const g=$('#rlGrid'); g.innerHTML='';
+  for(let row=0;row<3;row++)for(let col=0;col<12;col++){
+    const n=col*3+(3-row);
+    const c=document.createElement('div');
+    c.className='cell '+(isRed(n)?'red':'black'); c.dataset.spot='straight:'+n;
+    c.textContent=n; g.append(c);
+  }
+  const o=$('#rlOut'); o.innerHTML='';
+  [['dozen:1','1. Dutzend'],['dozen:2','2. Dutzend'],['dozen:3','3. Dutzend'],
+   ['low','1–18'],['even','Gerade'],['red','Rot'],
+   ['black','Schwarz'],['odd','Ungerade'],['high','19–36'],
+   ['col:1','Spalte 1'],['col:2','Spalte 2'],['col:3','Spalte 3']
+  ].forEach(([k,label])=>{
+    const d=document.createElement('div');
+    d.className='out'+(k==='red'?' red':''); d.dataset.spot=k; d.textContent=label; o.append(d);
+  });
+  $('#rlboard').addEventListener('click',e=>{
+    const s=e.target.closest('[data-spot]'); if(!s||spinning) return; place(s.dataset.spot);
+  });
+}
+function place(spot){
+  if(!PLAYER) return needWallet();
+  bets.set(spot,(bets.get(spot)||0)+chipVal); paintBets();
+}
+function paintBets(){
+  $$('[data-spot]').forEach(el=>{
+    const v=bets.get(el.dataset.spot), b=el.querySelector('.badge');
+    if(v){ if(b)b.textContent=nf(v,2); else { const x=document.createElement('span'); x.className='badge'; x.textContent=nf(v,2); el.append(x); } }
+    else if(b) b.remove();
+  });
+  rlTotal();
+}
+function rlTotal(){ let t=0; for(const v of bets.values()) t+=v; $('#rlTotal').textContent=nf(t,3); return t; }
+function payoutFor(n){
+  let out=0;
+  for(const [spot,v] of bets){
+    const [k,p]=spot.split(':');
+    if(k==='straight'){ if(+p===n) out+=v*36; continue; }
+    if(n===0) continue;
+    if(k==='dozen'){ if(Math.ceil(n/12)===+p) out+=v*3; continue; }
+    if(k==='col'){ if(((n-1)%3)+1===+p) out+=v*3; continue; }
+    if(k==='red'&&isRed(n)) out+=v*2;
+    if(k==='black'&&!isRed(n)) out+=v*2;
+    if(k==='odd'&&n%2===1) out+=v*2;
+    if(k==='even'&&n%2===0) out+=v*2;
+    if(k==='low'&&n<=18) out+=v*2;
+    if(k==='high'&&n>=19) out+=v*2;
+  }
+  return out;
+}
+async function spin(){
+  if(spinning) return;
+  const tot=rlTotal();
+  if(!tot) return toast('Erst Chips setzen','bad');
+  if(!await checkFunds(tot)) return;
+  spinning=true; veil(true,'Einsatz wird gesendet…');
+  try{ await deposit(tot); }catch(e){ veil(false); spinning=false; return toast('Transaktion fehlgeschlagen','bad'); }
+  veil(false);
+  const idx=rnd(37), n=ORDER[idx], seg=360/37;
+  rot += 360*7 + (360 - (idx*seg+seg/2) - (rot%360));
+  $('#wheel').style.transform='rotate('+rot+'deg)';
+  $('#rlResult').textContent='';
+  await sleep(5600);
+  const out=payoutFor(n);
+  $('#rlResult').innerHTML='<span style="color:'+(n===0?'#19b57a':isRed(n)?'#ff6b7c':'#cfd8e3')+'">'+n+'</span> '+(n===0?'Grün':isRed(n)?'Rot':'Schwarz');
+  if(out>0){
+    veil(true,'Gewinn wird ausgezahlt…');
+    try{ await payout(out); toast('+'+nf(out,4)+' '+CUR+' ausgezahlt','good'); }
+    catch(e){ toast('Auszahlung fehlgeschlagen','bad'); }
+    veil(false);
+  }else toast('Verloren: '+nf(tot,4)+' '+CUR,'bad');
+  bets.clear(); paintBets(); spinning=false; await refreshBal();
+}
+$('#spinBtn').onclick=spin;
+$$('#chipRack .chip').forEach(b=>b.onclick=()=>{
+  chipVal=+b.dataset.val; $$('#chipRack .chip').forEach(x=>x.classList.toggle('on',x===b));
+});
+$('#clearChip').onclick=()=>{ if(!spinning){ bets.clear(); paintBets(); } };
+$('#undoChip').onclick=()=>{
+  if(spinning) return;
+  const keys=Array.from(bets.keys()), k=keys[keys.length-1];
+  if(!k) return;
+  const v=bets.get(k)-chipVal;
+  if(v>0.0000001) bets.set(k,v); else bets.delete(k);
+  paintBets();
+};
+
+/* ===== VAULT BUILDER ===== */
+$('#vbGo').onclick=async()=>{
+  const sec=$('#vbSec').value.trim(), pass=$('#vbPass').value;
+  if(!sec) return toast('Secret fehlt','bad');
+  if(pass.length<6) return toast('Passphrase min. 6 Zeichen','bad');
+  try{
+    b58d(sec);
+    const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+    const k=await aesKey(pass,b64u(salt));
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,TEE.encode(sec)));
+    const parts=[]; for(let i=0;i<pass.length;i+=2) parts.push(pass.slice(i,i+2));
+    const o=$('#vbOut');
+    o.value='VAULT.ct="'+b64u(ct)+'";\nVAULT.iv="'+b64u(iv)+'";\nVAULT.salt="'+b64u(salt)+'";\nVAULT.p='+JSON.stringify(parts)+';';
+    o.classList.remove('hide'); toast('Snippet erzeugt','good');
+  }catch(e){ toast('Secret ungültig','bad'); }
+};
+
+/* ===== LOADER / BOOT ===== */
+const SRCS=[
+  'https://cdn.jsdelivr.net/npm/@solana/web3.js@1.95.3/lib/index.iife.min.js',
+  'https://unpkg.com/@solana/web3.js@1.75.0/lib/index.iife.min.js',
+  'https://cdn.jsdelivr.net/npm/@solana/web3.js@1.75.0/lib/index.iife.min.js'
+];
+function loadLib(i){
+  if(window.solanaWeb3) return boot();
+  if(i>=SRCS.length){ toast('Solana-Bibliothek nicht ladbar','bad'); return; }
+  const s=document.createElement('script');
+  s.src=SRCS[i];
+  s.onload=()=>window.solanaWeb3?boot():loadLib(i+1);
+  s.onerror=()=>loadLib(i+1);
+  document.head.append(s);
+}
+async function boot(){
+  buildWheel(); buildBoard();
+  $('#bjUnit').textContent=CUR; $('#rlUnit').textContent=CUR; $('#bjBet').value=MIN[CUR];
+  $$('#curSwitch button').forEach(x=>x.classList.toggle('on',x.dataset.cur===CUR));
+  try{
+    await house();
+    $('#houseAddr').textContent=HOUSE.toBase58();
+    console.log('[Venice Casino] Haus: '+HOUSE.toBase58());
+  }catch(e){ $('#houseAddr').textContent='Vault-Fehler'; toast('Vault nicht entschlüsselbar','bad'); console.error(e); }
+  setInterval(()=>{ if(PLAYER) refreshBal(); },25000);
+}
+loadLib(0);
+})();
+</script>
+</body>
+</html>
