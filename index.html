@@ -46,7 +46,7 @@ body.demo{--gold:#7ee0d3;--gold2:#1f8f84}
 .cur-switch button{background:#0e141c;border:0;color:var(--dim);padding:6px 9px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;transition:.18s}
 .cur-switch button:hover{color:var(--txt)}
 .cur-switch button.on{background:#243040;color:var(--txt)}
-.bal{display:flex;flex-direction:column;line-height:1.12;text-align:right;font-size:12px;min-width:80px;cursor:pointer;user-select:none}
+.bal{display:flex;flex-direction:column;line-height:1.12;text-align:right;font-size:12px;min-width:96px;cursor:pointer;user-select:none}
 .bal:hover b{text-decoration:underline dotted}
 .bal b{color:var(--gold);font-size:13px;font-variant-numeric:tabular-nums}
 .bal small{color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums}
@@ -230,6 +230,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
 .drawer hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .dtitle{font-weight:700;font-size:13px;color:var(--gold)}
 .hint{font-size:11px;color:var(--dim);line-height:1.45}
+.diag{background:#05080b;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:10px;color:var(--dim);white-space:pre-wrap;max-height:210px;overflow:auto;line-height:1.5}
 .rpcrow{display:flex;align-items:center;gap:7px;font-size:10.5px;padding:5px 7px;border-radius:7px;background:#05080b;border:1px solid var(--line);cursor:pointer;transition:.15s}
 .rpcrow:hover{border-color:#3a4a63}
 .rpcrow code{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
@@ -439,6 +440,12 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
     </div>
   </div>
   <hr>
+  <div class="dtitle">Guthaben</div>
+  <p class="hint" id="diagNow">noch keine Abfrage</p>
+  <button class="btn ghost sm full" id="balRetry">Guthaben neu laden</button>
+  <button class="btn ghost sm full" id="diagBtn">Netzwerk-Diagnose</button>
+  <pre class="diag mono" id="diag"></pre>
+  <hr>
   <div class="dtitle">Netzwerk-Endpunkte</div>
   <p class="hint">Der erste erreichbare wird genutzt. Für Dauerbetrieb eigenen RPC eintragen.</p>
   <div id="rpcList"></div>
@@ -525,12 +532,14 @@ const USDC_MINT='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const TOKEN_PID='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const ATA_PID='ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
 
-/* CORS-freundliche Endpunkte, bester zuerst */
-const RPCS=[
+/* CORS-offene Endpunkte, Reihenfolge = Priorität */
+const RPC_POOL=[
   'https://solana-rpc.publicnode.com',
   'https://solana.drpc.org',
-  'https://solana.api.onfinality.io/public',
   'https://api.mainnet-beta.solana.com',
+  'https://solana.api.onfinality.io/public',
+  'https://rpc.solanatracker.io/public',
+  'https://solana.rpc.blxrbdn.com',
   'https://solana.public-rpc.com',
   'https://solana-mainnet.rpc.extrnode.com',
   'https://rpc.ankr.com/solana',
@@ -540,25 +549,29 @@ const RPCS=[
 let CONN=null, HOUSE=null, HKP=null, provider=null, PLAYER=null, BUSY=false, FORCE_PICK=false, RPC_BUSY=false;
 let CUR=localStorage.getItem('vc_cur')||'SOL';
 let RPC_OVR=localStorage.getItem('vc_rpc')||'';
-let RPC=RPC_OVR||RPCS[0];
+let RPC=RPC_OVR||RPC_POOL[0];
+let RPC_OK=null;
 let MODE=localStorage.getItem('vc_mode')||'demo';
 let DEMO=parseFloat(localStorage.getItem('vc_demo')||'10');
 let BAL={SOL:0,USDC:0};
-const FAIL=new Map();                       /* url -> Sperre bis (ms) */
+let BAL_OK=false, BAL_ERR='', BAL_LOADING=false, BAL_TS=0, retryTimer=null;
+const COOL=new Map();
 const lib=()=>window.solanaWeb3;
 
-/* ---------- RPC-Schicht: Timeout, Rotation, Hedging ---------- */
-function markFail(url){ try{ FAIL.set(url, Date.now()+45000); }catch(e){} }
-function endpointList(){
-  const base = RPC_OVR ? [RPC_OVR] : RPCS.slice();
-  const now=Date.now(), good=[], cold=[];
-  for(const u of base){ if((FAIL.get(u)||0) > now) cold.push(u); else good.push(u); }
-  if(RPC && good.indexOf(RPC)>0){ good.splice(good.indexOf(RPC),1); good.unshift(RPC); }
-  return good.concat(cold);
+/* ---------- RPC: sequentiell, Deadline, Cooldown ---------- */
+function pool(){
+  const base = RPC_OVR ? [RPC_OVR] : RPC_POOL.slice();
+  const now=Date.now();
+  const live=base.filter(u=>(COOL.get(u)||0)<=now);
+  const cold=base.filter(u=>(COOL.get(u)||0)>now);
+  const pref=RPC_OK||RPC;
+  const i=live.indexOf(pref);
+  if(i>0){ live.splice(i,1); live.unshift(pref); }
+  return live.concat(cold);
 }
-async function rpcFetch(url, method, params, timeout){
+async function rpcTry(url,method,params,timeout){
   const ctl=new AbortController();
-  const t=setTimeout(()=>ctl.abort(), timeout||6000);
+  const to=setTimeout(()=>ctl.abort(),timeout);
   try{
     const res=await fetch(url,{
       method:'POST',
@@ -568,44 +581,43 @@ async function rpcFetch(url, method, params, timeout){
     });
     if(!res.ok) throw new Error('HTTP '+res.status);
     const j=await res.json();
-    if(j.error) throw new Error(j.error.message||'RPC-Fehler');
+    if(j.error) throw new Error((j.error.message||'RPC-Fehler').slice(0,60));
     return j.result;
-  } finally { clearTimeout(t); }
+  }catch(e){
+    if(e.name==='AbortError') throw new Error('Timeout');
+    if(e instanceof TypeError) throw new Error('Netz/CORS blockiert');
+    throw e;
+  }finally{ clearTimeout(to); }
 }
-async function rpcAny(method, params, timeout){
-  const list=endpointList();
-  if(!list.length) throw new Error('kein Endpunkt');
-  let firstErr=null;
-  try{
-    const r=await rpcFetch(list[0],method,params,timeout);
-    RPC=list[0]; FAIL.delete(list[0]);
-    return r;
-  }catch(e){ firstErr=e; markFail(list[0]); }
-  const rest=list.slice(1);
-  if(rest.length){
+async function rpcCall(method,params,soft){
+  const list=pool();
+  const deadline=Date.now()+15000;
+  let last='kein Endpunkt';
+  for(const url of list){
+    if(Date.now()>deadline) break;
     try{
-      return await Promise.any(rest.map(u=>rpcFetch(u,method,params,timeout).then(v=>{ RPC=u; FAIL.delete(u); return v; })));
-    }catch(e){}
+      const r=await rpcTry(url,method,params,3500);
+      RPC_OK=url; COOL.delete(url);
+      return r;
+    }catch(e){
+      last=e.message||String(e);
+      if(!soft) COOL.set(url,Date.now()+90000);
+    }
   }
-  throw firstErr||new Error('rpc');
+  BAL_ERR=last;
+  throw new Error(last);
 }
 
-function conn(){ if(!CONN) CONN=new (lib().Connection)(RPC,{commitment:'confirmed'}); return CONN; }
+function conn(){ if(!CONN) CONN=new (lib().Connection)(RPC_OK||RPC,{commitment:'confirmed'}); return CONN; }
 function resetConn(){ CONN=null; }
 function saveDemo(){ localStorage.setItem('vc_demo',DEMO); }
 
 async function tryRpc(fn){
-  const list=endpointList();
-  let last=null;
-  for(const url of list){
-    try{
-      const c=new lib().Connection(url,{commitment:'confirmed'});
-      const r=await withTimeout(fn(c),8000,'rpc timeout');
-      CONN=c; RPC=url; FAIL.delete(url);
-      return r;
-    }catch(e){ last=e; markFail(url); }
-  }
-  throw last||new Error('rpc');
+  await rpcCall('getSlot',[]);
+  const c=new lib().Connection(RPC_OK||RPC,{commitment:'confirmed'});
+  const r=await withTimeout(fn(c),10000,'rpc timeout');
+  CONN=c;
+  return r;
 }
 async function walletConn(){
   if(CONN) return CONN;
@@ -631,7 +643,8 @@ function getProvider(){ return (window.phantom&&window.phantom.solana)||window.s
 function bindProvider(p){
   try{ p.on('accountChanged',pk=>{
     if(!pk){ disconnectWallet(); return; }
-    PLAYER=pk; BAL=loadBalCache(); updateWalletUI(); toast('Wallet gewechselt','good'); refreshBal(4);
+    PLAYER=pk; BAL=loadBalCache(); BAL_OK=false; BAL_ERR='';
+    updateWalletUI(); paintBal(); toast('Wallet gewechselt','good'); refreshBal();
   }); }catch(e){}
   try{ p.on('disconnect',()=>disconnectWallet()); }catch(e){}
 }
@@ -650,27 +663,29 @@ async function connectWallet(){
     FORCE_PICK=false;
     const r=await provider.connect({onlyIfTrusted:false});
     PLAYER=r.publicKey;
-    BAL=loadBalCache();
+    const cached=loadBalCache();
+    BAL={SOL:cached.SOL,USDC:cached.USDC}; BAL_OK=!!cached.ts; BAL_TS=cached.ts||0; BAL_ERR='';
     updateWalletUI(); paintBal();
     toast('Wallet verbunden','good');
-    await refreshBal(4);
+    await refreshBal();
   }catch(e){ toast('Verbindung abgebrochen','bad'); }
 }
 async function disconnectWallet(){
   try{ if(provider&&provider.disconnect) await provider.disconnect(); }catch(e){}
-  PLAYER=null; provider=null; BAL={SOL:0,USDC:0}; FORCE_PICK=true;
+  clearTimeout(retryTimer);
+  PLAYER=null; provider=null; BAL={SOL:0,USDC:0}; BAL_OK=false; BAL_ERR=''; BAL_TS=0; FORCE_PICK=true;
   $('#wmenu').classList.add('hide'); updateWalletUI(); paintBal();
   toast('Wallet getrennt – zum Wechseln neu verbinden','good');
 }
 function needWallet(){ if(!PLAYER){ toast('Bitte zuerst Phantom verbinden','bad'); connectWallet(); return false; } return true; }
 
-/* ---------- Balance: Cache + robuste Abfrage ---------- */
+/* ---------- Balance ---------- */
 function cacheKey(){ return 'vc_bal_'+PLAYER.toBase58(); }
-function saveBalCache(){ try{ localStorage.setItem(cacheKey(),JSON.stringify({s:BAL.SOL,u:BAL.USDC,t:Date.now()})); }catch(e){} }
+function saveBalCache(){ try{ localStorage.setItem(cacheKey(),JSON.stringify({s:BAL.SOL,u:BAL.USDC,t:BAL_TS})); }catch(e){} }
 function loadBalCache(){
   try{ const j=JSON.parse(localStorage.getItem(cacheKey())||'null');
-    if(j && typeof j.s==='number') return {SOL:j.s||0,USDC:j.u||0}; }catch(e){}
-  return {SOL:0,USDC:0};
+    if(j && typeof j.s==='number') return {SOL:j.s||0,USDC:j.u||0,ts:j.t||0}; }catch(e){}
+  return {SOL:0,USDC:0,ts:0};
 }
 
 function paintBal(){
@@ -682,52 +697,59 @@ function paintBal(){
     if(PLAYER) sub.classList.add('ok');
   } else if(!PLAYER){
     main.textContent='—'; sub.textContent='nicht verbunden';
+  } else if(BAL_LOADING && !BAL_OK){
+    main.textContent='…'; sub.textContent='lade Guthaben';
+  } else if(!BAL_OK){
+    main.textContent='—'; sub.textContent='✕ Fehler · tippen'; sub.classList.add('err');
   } else {
     main.textContent=nf(BAL.SOL,4)+' SOL';
-    sub.textContent=nf(BAL.USDC,2)+' USDC'; sub.classList.add('ok');
+    const age=Math.round((Date.now()-BAL_TS)/1000);
+    sub.textContent=nf(BAL.USDC,2)+' USDC · '+(age<60?age+'s':'älter');
+    sub.classList.add('ok');
   }
+  $('#balBox').title = BAL_ERR ? ('Fehler: '+BAL_ERR) : (BAL_OK?'Klicken zum Neuladen':'');
+  const dn=$('#diagNow');
+  if(dn) dn.textContent = !PLAYER ? 'keine Wallet verbunden'
+    : BAL_ERR ? 'Letzter Fehler: '+BAL_ERR
+    : BAL_OK ? 'Zuletzt geladen: '+new Date(BAL_TS).toLocaleTimeString('de-DE')
+    : 'noch keine erfolgreiche Abfrage';
   ['bj','rl','mn'].forEach(k=>{ const el=$('#'+k+'Ribbon'); if(el) el.textContent = MODE==='demo'?'DEMO':'ECHT'; });
 }
 
-async function fetchBalances(){
+async function readChain(){
   const owner=PLAYER.toBase58();
-  const solP=rpcAny('getBalance',[owner],6000);
-  const tokP=rpcAny('getTokenAccountsByOwner',[owner,{mint:USDC_MINT},{encoding:'jsonParsed'}],6000).catch(()=>null);
-  const sol=await solP;
-  const tokens=await tokP;
+  const bal=await rpcCall('getBalance',[owner]);
+  const lam=(bal && typeof bal.value==='number') ? bal.value : Number(bal||0);
   let usdc=0;
-  if(tokens && Array.isArray(tokens.value)){
-    for(const a of tokens.value){
-      const amt=a&&a.account&&a.account.data&&a.account.data.parsed&&a.account.data.parsed.info&&a.account.data.parsed.info.tokenAmount;
-      if(amt) usdc+=(amt.uiAmount||0);
+  try{
+    const t=await rpcCall('getTokenAccountsByOwner',[owner,{mint:USDC_MINT},{encoding:'jsonParsed'}],true);
+    for(const a of (t&&t.value)||[]){
+      const v=a&&a.account&&a.account.data&&a.account.data.parsed&&a.account.data.parsed.info
+        &&a.account.data.parsed.info.tokenAmount&&a.account.data.parsed.info.tokenAmount.uiAmount;
+      if(typeof v==='number') usdc+=v;
     }
-  }
-  const lam = (sol && typeof sol.value==='number') ? sol.value : (typeof sol==='number'?sol:0);
-  return { sol: lam/1e9, usdc };
+  }catch(e){}
+  return {sol:lam/1e9,usdc};
 }
 
-async function refreshBal(tries){
+async function refreshBal(){
   if(!PLAYER||!lib()){ paintBal(); return; }
-  tries=tries||3;
-  $('#balSub').classList.remove('ok','err');
-  $('#balSub').textContent='lade…';
-  for(let i=0;i<tries;i++){
-    try{
-      const r=await fetchBalances();
-      if(!PLAYER) return;
-      BAL.SOL=r.sol; BAL.USDC=r.usdc;
-      saveBalCache();
-      paintBal(); $('#balSub').classList.add('ok');
-      return;
-    }catch(e){
-      CONN=null;
-      if(i<tries-1) await sleep(500+i*700);
-    }
-  }
-  if(!PLAYER) return;
+  if(BAL_LOADING) return;
+  clearTimeout(retryTimer);
+  BAL_LOADING=true; BAL_ERR='';
   paintBal();
-  $('#balSub').textContent = (BAL.SOL||BAL.USDC) ? 'evtl. veraltet · tippen' : 'neu laden';
-  $('#balSub').classList.remove('ok'); $('#balSub').classList.add('err');
+  try{
+    const r=await readChain();
+    if(!PLAYER){ BAL_LOADING=false; return; }
+    BAL.SOL=r.sol; BAL.USDC=r.usdc; BAL_OK=true; BAL_TS=Date.now();
+    saveBalCache();
+  }catch(e){
+    BAL_ERR=e.message||'unbekannt';
+    CONN=null;
+  }
+  BAL_LOADING=false;
+  paintBal();
+  if(!BAL_OK) retryTimer=setTimeout(()=>{ if(PLAYER&&!BAL_OK) refreshBal(); },6000);
 }
 
 function setMode(m){
@@ -737,8 +759,9 @@ function setMode(m){
   $('#demoNote').classList.toggle('hide',m!=='demo');
   $('#demoOnly').classList.toggle('hide',m!=='demo');
   paintBal();
-  if(m==='real'&&!PLAYER) connectWallet();
-  else if(PLAYER) refreshBal(4);
+  if(m==='real'){
+    if(!PLAYER) connectWallet(); else refreshBal();
+  }
 }
 $$('#modeSw button, #modeSw2 button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('#refillBtn').onclick=()=>{ DEMO=Math.round((DEMO+10)*100)/100; saveDemo(); paintBal(); toast('+10,00 Demo-Guthaben','good'); };
@@ -773,7 +796,7 @@ async function sendFromPlayer(ixs){
   let sig;
   if(typeof provider.signAndSendTransaction==='function'){
     const r=await provider.signAndSendTransaction(tx);
-    sig = (r&&r.signature)?r.signature:r;
+    sig=(r&&r.signature)?r.signature:r;
   } else {
     const st=await provider.signTransaction(tx);
     sig=await c.sendRawTransaction(st.serialize());
@@ -833,15 +856,15 @@ async function checkFunds(amount){
   try{
     const owner=PLAYER.toBase58();
     if(CUR==='SOL'){
-      const sol=await rpcAny('getBalance',[owner],6000);
+      const sol=await rpcCall('getBalance',[owner]);
       const lam=(sol&&typeof sol.value==='number')?sol.value:0;
       if(lam/1e9 < amount+0.00002){ toast('Zu wenig SOL (Einsatz + Fee)','bad'); return false; }
     }else{
-      const b=await fetchBalances();
+      const b=await readChain();
       if(b.sol<0.00002){ toast('Etwas SOL für Gebühren nötig','bad'); return false; }
       if(b.usdc<amount){ toast('Zu wenig USDC','bad'); return false; }
     }
-  }catch(e){ /* im Zweifel durchlassen, die Kette entscheidet */ }
+  }catch(e){ /* im Zweifel durchlassen */ }
   return true;
 }
 
@@ -867,35 +890,53 @@ $('#wCopy').onclick=()=>{
   navigator.clipboard.writeText(PLAYER.toBase58()).then(()=>toast('Adresse kopiert','good')).catch(()=>toast('Kopieren fehlgeschlagen','bad'));
   $('#wmenu').classList.add('hide');
 };
-$('#balBox').onclick=()=>{ if(PLAYER) refreshBal(4); };
+$('#balBox').onclick=()=>{ if(PLAYER){ BAL_OK=false; refreshBal(); } };
 $('#gear').onclick=()=>{ $('#drawer').classList.add('open'); renderRpcList(); };
 $('#dclose').onclick=()=>$('#drawer').classList.remove('open');
+$('#balRetry').onclick=()=>{ if(PLAYER){ BAL_OK=false; refreshBal(); } else toast('Keine Wallet verbunden','bad'); };
 $('#houseRetry').onclick=async()=>{
   HKP=null; HOUSE=null;
   try{ await house(); $('#houseAddr').textContent=HOUSE.toBase58(); toast('Haus-Adresse geladen','good'); }
   catch(e){ $('#houseAddr').textContent='Fehler'; toast('Ableitung fehlgeschlagen','bad'); }
 };
 
+$('#diagBtn').onclick=async()=>{
+  const out=$('#diag'); out.textContent='';
+  for(const url of RPC_POOL){
+    let res; const t0=performance.now();
+    try{
+      const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),5000);
+      const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({jsonrpc:'2.0',id:1,method:'getSlot',params:[]}),signal:ctl.signal,mode:'cors'});
+      clearTimeout(to);
+      res='HTTP '+r.status+' · '+Math.round(performance.now()-t0)+'ms';
+    }catch(e){
+      res=(e.name==='AbortError'?'TIMEOUT':'BLOCKIERT/CORS')+' · '+Math.round(performance.now()-t0)+'ms';
+    }
+    out.textContent += url.replace(/^https:\/\//,'').padEnd(44)+res+'\n';
+    await sleep(120);
+  }
+  toast('Diagnose fertig','good');
+};
+
 function renderRpcList(){
   const box=$('#rpcList'); box.innerHTML='';
-  RPCS.forEach(url=>{
+  RPC_POOL.forEach(url=>{
     const row=document.createElement('div');
-    row.className='rpcrow'+(url===RPC?' ok':'');
-    row.innerHTML='<span class="rs">'+(url===RPC?'•':'')+'</span><code>'+url.replace(/^https:\/\//,'')+'</code>';
-    row.onclick=()=>{ RPC_OVR=url; localStorage.setItem('vc_rpc',url); RPC=url; FAIL.delete(url); resetConn(); toast('Endpunkt gesetzt','good'); renderRpcList(); refreshBal(2); };
+    row.className='rpcrow'+(url===RPC_OK?' ok':'');
+    row.innerHTML='<span class="rs">'+(url===RPC_OK?'•':'')+'</span><code>'+url.replace(/^https:\/\//,'')+'</code>';
+    row.onclick=()=>{ RPC_OVR=url; localStorage.setItem('vc_rpc',url); RPC=url; RPC_OK=url; COOL.delete(url); resetConn(); toast('Endpunkt gesetzt','good'); renderRpcList(); if(PLAYER) refreshBal(); };
     box.append(row);
   });
 }
 $('#rpcTest').onclick=async()=>{
   if(RPC_BUSY) return; RPC_BUSY=true;
   const rows=$$('#rpcList .rpcrow');
-  for(let i=0;i<RPCS.length;i++){
+  for(let i=0;i<RPC_POOL.length;i++){
     const row=rows[i], rs=row.querySelector('.rs');
     row.classList.remove('ok','bad'); rs.textContent='…';
-    try{
-      await rpcFetch(RPCS[i],'getSlot',[],5000);
-      row.classList.add('ok'); rs.textContent='✓'; FAIL.delete(RPCS[i]);
-    }catch(e){ row.classList.add('bad'); rs.textContent='✕'; }
+    try{ await rpcTry(RPC_POOL[i],'getSlot',[],5000); row.classList.add('ok'); rs.textContent='✓'; COOL.delete(RPC_POOL[i]); }
+    catch(e){ row.classList.add('bad'); rs.textContent='✕'; }
   }
   RPC_BUSY=false;
   toast('Test fertig – grün antippen zum Auswählen','good');
@@ -904,8 +945,8 @@ $('#rpcIn').value=RPC_OVR;
 $('#rpcSave').onclick=()=>{
   const v=$('#rpcIn').value.trim();
   if(v && !v.startsWith('http')) return toast('Ungültige URL','bad');
-  RPC_OVR=v; localStorage.setItem('vc_rpc',v); resetConn(); RPC=v||RPCS[0]; FAIL.clear();
-  toast(v?'RPC gespeichert':'Automatik aktiv','good'); renderRpcList(); refreshBal(2);
+  RPC_OVR=v; localStorage.setItem('vc_rpc',v); resetConn(); RPC=v||RPC_POOL[0]; RPC_OK=v||null; COOL.clear();
+  toast(v?'RPC gespeichert':'Automatik aktiv','good'); renderRpcList(); if(PLAYER) refreshBal();
 };
 $$('#curSwitch button').forEach(b=>b.onclick=()=>{
   CUR=b.dataset.cur; localStorage.setItem('vc_cur',CUR);
@@ -1014,7 +1055,7 @@ async function deal(){
     if(total(bj.dealer)===21){ bj.hands[0].result='push'; bj.over=true; $('#bjMsg').textContent='Beide Blackjack – Push.'; renderBJ(); bjButtons(); bumpRound(); }
     else await finishWin(2.5,'BLACKJACK');
   }
-  refreshBal(2);
+  refreshBal();
 }
 async function finishWin(mult,label){
   bj.hands[0].result='win'; bj.over=true; bj.hole=false; renderBJ(); bjButtons(); bumpRound();
@@ -1024,7 +1065,7 @@ async function finishWin(mult,label){
   burst(innerWidth/2, innerHeight/2.4, '#e9c877');
   if(MODE==='real'){ veil(true,'Gewinn wird ausgezahlt…'); try{ await payout(amt);}catch(e){ toast('Auszahlung fehlgeschlagen','bad'); } veil(false); }
   else await payout(amt);
-  refreshBal(2);
+  refreshBal();
 }
 async function hit(){
   if(BUSY||!bj||bj.over) return;
@@ -1065,7 +1106,7 @@ async function settle(){
     if(MODE==='real'){ veil(true,'Gewinn wird ausgezahlt…'); try{ await payout(out);}catch(e){ toast('Auszahlung fehlgeschlagen','bad'); } veil(false); }
     else await payout(out);
   } else { sLose(); flash('lose'); $('.table').classList.add('shake'); setTimeout(()=>$('.table').classList.remove('shake'),480); }
-  refreshBal(2);
+  refreshBal();
 }
 async function double(){
   if(BUSY||!bj||bj.over) return;
@@ -1209,7 +1250,7 @@ async function spin(){
     if(MODE==='real'){ veil(true,'Gewinn wird ausgezahlt…'); try{ await payout(out);}catch(e){ toast('Auszahlung fehlgeschlagen','bad'); } veil(false); }
     else await payout(out);
   }else{ sLose(); flash('lose'); }
-  bets.clear(); paintBets(); spinning=false; refreshBal(2);
+  bets.clear(); paintBets(); spinning=false; refreshBal();
 }
 $('#spinBtn').onclick=spin;
 $$('#chipRack .chip').forEach(b=>b.onclick=()=>{
@@ -1319,7 +1360,7 @@ async function mnCash(){
   burst(innerWidth/2, innerHeight/2.4, '#e9c877');
   if(MODE==='real'){ veil(true,'Gewinn wird ausgezahlt…'); try{ await payout(amt);}catch(e){ toast('Auszahlung fehlgeschlagen','bad'); } veil(false); }
   else await payout(amt);
-  BUSY=false; refreshBal(2);
+  BUSY=false; refreshBal();
 }
 $('#mnStart').onclick=mnStart;
 $('#mnTake').onclick=mnCash;
@@ -1358,6 +1399,7 @@ async function boot(){
   $('#bjBet').value=MIN[CUR]; $('#mnBet').value=MIN[CUR];
   $$('#curSwitch button').forEach(x=>x.classList.toggle('on',x.dataset.cur===CUR));
   renderMn(); mnUI(); setMode(MODE); renderRpcList();
+  if(location.protocol==='file:') toast('Tipp: über localhost öffnen, dann lädt die Balance','bad');
   try{
     await house();
     $('#houseAddr').textContent=HOUSE.toBase58();
@@ -1367,7 +1409,7 @@ async function boot(){
     console.error('[Vault]',e);
     toast('Vault-Key nicht lesbar – Einstellungen prüfen','bad');
   }
-  setInterval(()=>{ if(PLAYER) refreshBal(2); },20000);
+  setInterval(()=>{ if(PLAYER) refreshBal(); },30000);
 }
 loadLib(0);
 })();
