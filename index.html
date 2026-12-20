@@ -1,2508 +1,340 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Venice Casino</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#08080d; --bg2:#0f0f18; --line:#1e1e2c;
+    --gold:#f0c05a; --gold2:#c9922f;
+    --violet:#8b5cf6;
+    --txt:#e9e9f2; --dim:#8a8aa0;
+    --green:#3ddc84; --red:#ff5f6d;
+  }
+  body{
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(139,92,246,.18), transparent 60%),
+      radial-gradient(700px 400px at 90% 0%, rgba(240,192,90,.10), transparent 60%),
+      var(--bg);
+    color:var(--txt);
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    min-height:100vh;
+  }
+  header{
+    position:sticky;top:0;z-index:50;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:14px 22px;
+    background:rgba(8,8,13,.82);
+    backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.5px}
+  .brand .dot{
+    width:11px;height:11px;border-radius:50%;
+    background:linear-gradient(135deg,var(--gold),var(--gold2));
+    box-shadow:0 0 14px rgba(240,192,90,.7);
+  }
+  .brand span{font-size:16px}
+  .brand small{display:block;font-size:9px;letter-spacing:3px;color:var(--dim);font-weight:600}
+
+  .right{display:flex;align-items:center;gap:10px;position:relative}
+
+  .pill{
+    display:flex;flex-direction:column;align-items:flex-end;gap:1px;
+    padding:7px 14px;border-radius:12px;
+    background:linear-gradient(180deg,rgba(240,192,90,.12),rgba(240,192,90,.04));
+    border:1px solid rgba(240,192,90,.3);
+    min-width:112px;
+  }
+  .pill .lbl{font-size:9px;letter-spacing:1.6px;color:var(--dim);text-transform:uppercase}
+  .pill .val{font-size:16px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
+  .pill .sub{font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+
+  .btn{
+    border:0;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;
+    border-radius:11px;padding:11px 17px;transition:.18s;
+  }
+  .btn.primary{
+    background:linear-gradient(135deg,var(--gold),var(--gold2));color:#191308;
+    box-shadow:0 6px 22px rgba(240,192,90,.28);
+  }
+  .btn.primary:hover{transform:translateY(-1px);box-shadow:0 9px 26px rgba(240,192,90,.42)}
+  .btn.account{
+    display:flex;align-items:center;gap:8px;
+    background:var(--bg2);border:1px solid var(--line);color:var(--txt);
+  }
+  .btn.account:hover{border-color:#33334a}
+  .btn.account .av{
+    width:19px;height:19px;border-radius:50%;
+    background:conic-gradient(from 0deg,var(--violet),var(--gold),var(--green),var(--violet));
+  }
+  .btn.account .caret{font-size:9px;color:var(--dim)}
+
+  .menu{
+    position:absolute;top:calc(100% + 9px);right:0;width:250px;
+    background:#11111b;border:1px solid var(--line);border-radius:14px;
+    padding:10px;box-shadow:0 22px 50px rgba(0,0,0,.65);
+  }
+  .menu .row{padding:9px 10px;border-radius:9px;font-size:11.5px;color:var(--dim);word-break:break-all;line-height:1.5}
+  .menu .row b{color:var(--txt);display:block;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:3px;color:var(--dim)}
+  .menu .act{
+    display:flex;justify-content:space-between;align-items:center;
+    width:100%;text-align:left;background:var(--bg2);border:1px solid var(--line);
+    color:var(--txt);padding:10px;border-radius:9px;font-size:12px;font-weight:600;
+    cursor:pointer;font-family:inherit;margin-top:7px;
+  }
+  .menu .act:hover{border-color:#3a3a52}
+  .menu .act.danger{color:var(--red);border-color:rgba(255,95,109,.3);background:rgba(255,95,109,.07)}
+  .menu .act.danger:hover{background:rgba(255,95,109,.14)}
+
+  main{max-width:1000px;margin:0 auto;padding:52px 22px 80px}
+  .hero{text-align:center;margin-bottom:46px}
+  .hero h1{
+    font-size:clamp(28px,5vw,46px);font-weight:900;line-height:1.1;
+    background:linear-gradient(120deg,#fff 15%,var(--gold) 55%,var(--violet) 95%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero p{color:var(--dim);font-size:13.5px;margin-top:12px;max-width:440px;margin-inline:auto;line-height:1.65}
+
+  .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:8px}
+  .card{
+    background:linear-gradient(180deg,var(--bg2),#0a0a11);
+    border:1px solid var(--line);border-radius:16px;padding:22px 18px;
+    min-height:132px;display:flex;flex-direction:column;justify-content:space-between;
+    transition:.2s;position:relative;overflow:hidden;
+  }
+  .card:hover{border-color:rgba(240,192,90,.35);transform:translateY(-3px)}
+  .card .ic{font-size:24px}
+  .card h3{font-size:14px;font-weight:700;margin-top:14px}
+  .card p{font-size:11px;color:var(--dim);margin-top:4px}
+  .card .soon{
+    position:absolute;top:12px;right:12px;font-size:8.5px;font-weight:800;
+    letter-spacing:1.2px;color:var(--dim);border:1px solid var(--line);
+    padding:3px 7px;border-radius:6px;
+  }
+
+  #toast{
+    position:fixed;bottom:22px;left:50%;transform:translate(-50%,26px);
+    background:#16161f;border:1px solid var(--line);color:var(--txt);
+    padding:12px 20px;border-radius:12px;font-size:12.5px;font-weight:600;
+    opacity:0;pointer-events:none;transition:.25s;z-index:99;
+    box-shadow:0 14px 40px rgba(0,0,0,.6);
+  }
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="dot"></div>
+    <div><span>VENICE</span><small>CASINO</small></div>
+  </div>
+
+  <div class="right">
+    <div id="pill" class="pill hidden">
+      <span class="lbl">Balance</span>
+      <span id="pillVal" class="val">0,00 €</span>
+      <span id="pillSub" class="sub">SOL 0 · USDC 0</span>
+    </div>
+
+    <button id="connectBtn" class="btn primary">Wallet verknüpfen</button>
+
+    <button id="accountBtn" class="btn account hidden">
+      <span class="av"></span><span id="acctShort">…</span><span class="caret">▼</span>
+    </button>
+
+    <div id="menu" class="menu hidden">
+      <div class="row"><b>Verknüpfte Wallet</b><span id="acctFull">—</span></div>
+      <button class="act" id="copyBtn"><span>Adresse kopieren</span><span>⧉</span></button>
+      <button class="act danger" id="disconnectBtn"><span>Wallet trennen</span><span>⨯</span></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Wallet verbinden. Zocken.</h1>
+    <p>USDC und SOL direkt von deiner Phantom-Wallet. Non-custodial, keine Einzahlung nötig.</p>
+  </div>
+
+  <div class="games">
+    <div class="card"><span class="soon">BALD</span><span class="ic">🎲</span><div><h3>Dice</h3><p>Würfel-Rolls</p></div></div>
+    <div class="card"><span class="soon">BALD</span><span class="ic">💣</span><div><h3>Mines</h3><p>Feld räumen</p></div></div>
+    <div class="card"><span class="soon">BALD</span><span class="ic">🎡</span><div><h3>Roulette</h3><p>Zahlen setzen</p></div></div>
+    <div class="card"><span class="soon">BALD</span><span class="ic">🃏</span><div><h3>Blackjack</h3><p>Gegen die Bank</p></div></div>
+  </div>
+</main>
+
+<div id="toast"></div>
+
 <script>
-(() => {
-"use strict";
+const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+const RPC = "https://api.mainnet-beta.solana.com";
+const PRICE_URL = "https://api.coingecko.com/api/v3/simple/price?ids=solana,usd-coin&vs_currencies=eur";
 
-/* =====================================================
-   KODEX CASINO – DEMO VERSION
-   Blackjack / Roulette / Mines
-   Phantom Wallet – Nur öffentliche Adressanzeige
-===================================================== */
+let provider = null;
+let pubkey = null;
+let solEur = 0;
+let usdcEur = 0.92;
+let pollId = null;
+let menuOpen = false;
 
-const $ = (selector, root = document) =>
-  root.querySelector(selector);
+const $ = id => document.getElementById(id);
 
-const $$ = (selector, root = document) =>
-  Array.from(root.querySelectorAll(selector));
-
-const sleep = ms =>
-  new Promise(resolve => setTimeout(resolve, ms));
-
-const nf = (value, decimals = 2) =>
-  Number(value).toLocaleString("de-DE", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: decimals
-  });
-
-const round = value =>
-  Math.round(value * 1000000) / 1000000;
-
-/* =====================================================
-   ZUFALLSGENERATOR
-===================================================== */
-
-function rnd(max) {
-  if (!Number.isInteger(max) || max <= 0) {
-    throw new Error("Ungültiger Zufallsbereich");
-  }
-
-  const array = new Uint32Array(1);
-
-  const limit =
-    Math.floor(4294967296 / max) * max;
-
-  do {
-    crypto.getRandomValues(array);
-  } while (array[0] >= limit);
-
-  return array[0] % max;
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove("on"), 2600);
 }
 
-function shuffle(array) {
-  for (let i = array.length - 1; i > 0; i--) {
-    const j = rnd(i + 1);
-
-    [array[i], array[j]] =
-      [array[j], array[i]];
-  }
-
-  return array;
-}
-
-/* =====================================================
-   STATUS
-===================================================== */
-
-let DEMO = Number(
-  localStorage.getItem("kodex_demo_v2") ?? 100
-);
-
-if (!Number.isFinite(DEMO) || DEMO < 0) {
-  DEMO = 100;
-}
-
-let SND =
-  localStorage.getItem("kodex_sound") !== "0";
-
-let audioContext = null;
-
-let walletAddress = null;
-let walletConnecting = false;
-let boundProvider = null;
-
-const UNIT = "DEMO";
-
-const PHANTOM_STORE =
-  "https://chromewebstore.google.com/detail/phantom/bfnaelmomeimhlpmgjnjophhpkkoljpa";
-
-/* =====================================================
-   BENACHRICHTIGUNGEN
-===================================================== */
-
-function toast(message, type = "") {
-  const container = $("#toasts");
-
-  if (!container) return;
-
-  const element = document.createElement("div");
-
-  element.className = "toast " + type;
-  element.textContent = message;
-
-  container.appendChild(element);
-
-  setTimeout(() => {
-    element.style.transition = "opacity .3s";
-    element.style.opacity = "0";
-
-    setTimeout(() => element.remove(), 350);
-  }, 3200);
-}
-
-function flash(type) {
-  const element = $("#flash");
-
-  if (!element) return;
-
-  element.className = "flash";
-
-  void element.offsetWidth;
-
-  element.classList.add(type);
-}
-
-function winPop(text) {
-  const element = document.createElement("div");
-
-  element.className = "winpop";
-  element.textContent = text;
-
-  document.body.appendChild(element);
-
-  setTimeout(() => element.remove(), 1500);
-}
-
-function burst(x, y, color = "#e9c877") {
-  for (let i = 0; i < 16; i++) {
-    const particle = document.createElement("span");
-
-    particle.className = "pt";
-
-    particle.style.left = x + "px";
-    particle.style.top = y + "px";
-
-    particle.style.background = color;
-
-    particle.style.setProperty(
-      "--dx",
-      (rnd(260) - 130) + "px"
-    );
-
-    particle.style.setProperty(
-      "--dy",
-      (-rnd(190) - 30) + "px"
-    );
-
-    document.body.appendChild(particle);
-
-    setTimeout(() => particle.remove(), 1100);
-  }
-}
-
-/* =====================================================
-   SOUND
-===================================================== */
-
-function tone(
-  frequency,
-  duration,
-  type = "sine",
-  volume = 0.035
-) {
-  if (!SND) return;
-
-  try {
-    if (!audioContext) {
-      audioContext = new (
-        window.AudioContext ||
-        window.webkitAudioContext
-      )();
-    }
-
-    if (audioContext.state === "suspended") {
-      audioContext.resume().catch(() => {});
-    }
-
-    const oscillator =
-      audioContext.createOscillator();
-
-    const gain = audioContext.createGain();
-
-    oscillator.type = type;
-    oscillator.frequency.value = frequency;
-
-    gain.gain.value = volume;
-
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-
-    oscillator.start();
-
-    gain.gain.exponentialRampToValueAtTime(
-      0.0001,
-      audioContext.currentTime + duration
-    );
-
-    oscillator.stop(
-      audioContext.currentTime + duration
-    );
-
-  } catch (error) {
-    console.warn("Audio nicht verfügbar", error);
-  }
-}
-
-function soundWin() {
-  [523, 659, 784, 1046].forEach((frequency, i) => {
-    setTimeout(() => {
-      tone(frequency, 0.2);
-    }, i * 85);
-  });
-}
-
-function soundLose() {
-  tone(220, 0.25, "triangle");
-
-  setTimeout(() => {
-    tone(140, 0.35, "triangle");
-  }, 120);
-}
-
-function soundChip() {
-  tone(850, 0.07, "triangle");
-}
-
-function soundCard() {
-  tone(320 + rnd(100), 0.08, "triangle");
-}
-
-$("#sndBtn").onclick = () => {
-  SND = !SND;
-
-  localStorage.setItem(
-    "kodex_sound",
-    SND ? "1" : "0"
-  );
-
-  $("#sndBtn").classList.toggle("off", !SND);
-
-  if (SND) tone(700, 0.1);
-
-  toast(
-    SND ? "Sound aktiviert" : "Sound deaktiviert"
-  );
-};
-
-/* =====================================================
-   DEMO GUTHABEN
-===================================================== */
-
-function updateBalance() {
-  localStorage.setItem(
-    "kodex_demo_v2",
-    String(DEMO)
-  );
-
-  $("#balMain").textContent =
-    nf(DEMO) + " DEMO";
-
-  $("#balSub").textContent =
-    walletAddress
-      ? "Phantom verbunden"
-      : "Spielgeld";
-
-  $("#balSub").classList.toggle(
-    "ok",
-    Boolean(walletAddress)
-  );
-
-  $("#demoNote").innerHTML =
-    'Demo-Modus aktiv · <b>' +
-    nf(DEMO) +
-    '</b> Spielgeld · keine Einzahlung nötig';
-}
-
-function checkFunds(amount) {
-  if (!Number.isFinite(amount) || amount < 0.01) {
-    toast("Mindesteinsatz: 0,01 DEMO", "bad");
-    return false;
-  }
-
-  if (amount > DEMO + 0.0000001) {
-    toast("Nicht genügend Demo-Guthaben", "bad");
-    return false;
-  }
-
-  return true;
-}
-
-function debit(amount) {
-  if (!checkFunds(amount)) return false;
-
-  DEMO = round(DEMO - amount);
-
-  updateBalance();
-
-  return true;
-}
-
-function credit(amount) {
-  if (!Number.isFinite(amount) || amount < 0) {
-    throw new Error("Ungültige Demo-Gutschrift");
-  }
-
-  DEMO = round(DEMO + amount);
-
-  updateBalance();
-}
-
-function maxBet() {
-  return Math.floor(DEMO * 100) / 100;
-}
-
-$("#refillBtn").textContent =
-  "Demo-Guthaben +100";
-
-$("#refillBtn").onclick = () => {
-  credit(100);
-
-  toast("+100 DEMO gutgeschrieben", "good");
-
-  soundWin();
-};
-
-$("#balBox").onclick = () => {
-  updateBalance();
-  toast("Demo-Guthaben aktualisiert");
-};
-
-/* =====================================================
-   DEMO OBERFLÄCHE
-===================================================== */
-
-function setupDemo() {
-  document.body.classList.add("demo");
-
-  $$('[data-mode="real"]').forEach(button => {
-    button.disabled = true;
-    button.classList.add("hide");
-  });
-
-  $$('[data-mode="demo"]').forEach(button => {
-    button.classList.add("on");
-
-    button.onclick = () => {
-      toast("Demo-Modus ist aktiv", "good");
-    };
-  });
-
-  $("#curSwitch")?.classList.add("hide");
-
-  $("#demoOnly")?.classList.remove("hide");
-  $("#demoNote")?.classList.remove("hide");
-
-  ["bj", "rl", "mn"].forEach(prefix => {
-    const unit = $("#" + prefix + "Unit");
-    const ribbon = $("#" + prefix + "Ribbon");
-
-    if (unit) unit.textContent = UNIT;
-    if (ribbon) ribbon.textContent = "DEMO";
-  });
-
-  $("#bjBet").value = "5";
-  $("#rlBet").value = "5";
-  $("#mnBet").value = "5";
-
-  $("#sndBtn").classList.toggle("off", !SND);
-
-  const modeHint = $("#modeSw2")
-    ?.parentElement
-    ?.querySelector(".hint");
-
-  if (modeHint) {
-    modeHint.textContent =
-      "Diese Testversion verwendet ausschließlich " +
-      "Spielgeld. Keine echten Transaktionen.";
-  }
-
-  const trust = $(".trust");
-
-  if (trust) {
-    trust.innerHTML = `
-      <div>
-        <b>Sofortige Demo-Gutschrift</b>
-        <span>Gewinne werden als Spielgeld gutgeschrieben.</span>
-      </div>
-
-      <div>
-        <b>Keine Einzahlung</b>
-        <span>Alle Spiele funktionieren ohne echtes Geld.</span>
-      </div>
-
-      <div>
-        <b>Phantom kompatibel</b>
-        <span>Optionale Anzeige deiner öffentlichen Adresse.</span>
-      </div>
-    `;
-  }
-
-  const online = $(".online");
-
-  if (online) {
-    online.innerHTML = `
-      <span class="odot"></span>
-      <span class="olbl">STATUS</span>
-      <b>DEMO</b>
-    `;
-  }
-
-  const kick = $(".kick");
-
-  if (kick) {
-    kick.textContent =
-      "KODEX · PHANTOM · DEMO";
-  }
-
-  updateBalance();
-}
-
-/* =====================================================
-   NAVIGATION
-===================================================== */
-
-function go(view) {
-  const target = $("#v-" + view);
-
-  if (!target) return;
-
-  $$(".view").forEach(section => {
-    section.classList.toggle(
-      "on",
-      section === target
-    );
-  });
-
-  $$(".navbtn").forEach(button => {
-    button.classList.toggle(
-      "on",
-      button.dataset.go === view
-    );
-  });
-
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
-
-  if (view === "mines") renderMines();
-
-  if (view === "roulette") paintBets();
-
-  if (view === "blackjack") renderBJ();
-}
-
-document.addEventListener("click", event => {
-  const button =
-    event.target.closest("[data-go]");
-
-  if (button) {
-    go(button.dataset.go);
-  }
-
-  if (!event.target.closest(".walletwrap")) {
-    $("#wmenu")?.classList.add("hide");
-  }
-});
-
-$("#gear").onclick = () => {
-  $("#drawer").classList.add("open");
-};
-
-$("#dclose").onclick = () => {
-  $("#drawer").classList.remove("open");
-};
-
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape") {
-    $("#drawer").classList.remove("open");
-    $("#wHelp").classList.add("hide");
-    $("#wmenu").classList.add("hide");
-  }
-});
-
-/* =====================================================
-   EINSATZ BUTTONS
-===================================================== */
-
-$$("[data-half]").forEach(button => {
-  button.onclick = () => {
-    const input =
-      $("#" + button.dataset.half);
-
-    if (!input || input.disabled) return;
-
-    const value = Number(input.value) || 0;
-
-    input.value = Math.max(
-      0.01,
-      Math.floor(value * 50) / 100
-    );
-
-    soundChip();
-  };
-});
-
-$$("[data-dbl]").forEach(button => {
-  button.onclick = () => {
-    const input =
-      $("#" + button.dataset.dbl);
-
-    if (!input || input.disabled) return;
-
-    input.value = Math.min(
-      maxBet(),
-      round((Number(input.value) || 0) * 2)
-    );
-
-    soundChip();
-  };
-});
-
-$$("[data-max]").forEach(button => {
-  button.onclick = () => {
-    const input =
-      $("#" + button.dataset.max);
-
-    if (!input || input.disabled) return;
-
-    let amount = maxBet();
-
-    if (input.id === "rlBet") {
-      amount = Math.max(
-        0,
-        Math.floor(
-          round(DEMO - rouletteTotal()) * 100
-        ) / 100
-      );
-    }
-
-    if (amount < 0.01) {
-      toast("Kein verfügbares Guthaben", "bad");
-      return;
-    }
-
-    input.value = amount;
-
-    soundChip();
-  };
-});
-
-$$("[data-adj]").forEach(button => {
-  button.onclick = () => {
-    const input = $("#bjBet");
-
-    if (input.disabled) return;
-
-    const value = Number(input.value) || 0;
-
-    input.value = Math.max(
-      0.01,
-      round(value + Number(button.dataset.adj))
-    );
-  };
-});
-
-$$("[data-preset]").forEach(button => {
-  button.onclick = () => {
-    if ($("#bjBet").disabled) return;
-
-    $("#bjBet").value =
-      button.dataset.preset;
-
-    soundChip();
-  };
-});
-
-/* =====================================================
-   PHANTOM WALLET
-   Ausschließlich öffentliche Adressanzeige
-===================================================== */
-
-function getPhantom() {
-  const phantom = window.phantom?.solana;
-
-  if (phantom && phantom.isPhantom) {
-    return phantom;
-  }
-
+function getProvider(){
+  if (window.phantom && window.phantom.solana && window.phantom.solana.isPhantom) return window.phantom.solana;
+  if (window.solana && window.solana.isPhantom) return window.solana;
   return null;
 }
 
-function renderWallet() {
-  const button = $("#walletBtn");
-
-  button.disabled = walletConnecting;
-
-  if (walletConnecting) {
-    button.textContent = "Verbinde…";
-    return;
-  }
-
-  if (walletAddress) {
-    button.textContent =
-      walletAddress.slice(0, 4) +
-      "…" +
-      walletAddress.slice(-4);
-
-    button.classList.remove("gold");
-
-    $("#wState").textContent =
-      "Phantom verbunden · Nur Adressanzeige";
-
-  } else {
-    button.textContent = "Wallet verbinden";
-
-    button.classList.add("gold");
-
-    $("#wState").textContent =
-      "Nicht verbunden.";
-
-    $("#wmenu").classList.add("hide");
-  }
-
-  updateBalance();
-}
-
-function showPhantomHelp() {
-  const mobile =
-    /Android|iPhone|iPad|iPod/i
-      .test(navigator.userAgent);
-
-  $("#wHelp").classList.remove("hide");
-
-  $("#wHelpTxt").textContent = mobile
-    ? "Öffne diese Website im integrierten Browser " +
-      "der Phantom-App."
-    : "Die offizielle Phantom-Erweiterung wurde " +
-      "nicht gefunden. Installiere oder aktiviere " +
-      "Phantom und lade die Seite neu.";
-
-  $("#wDeep").classList.toggle(
-    "hide",
-    !mobile || location.protocol !== "https:"
-  );
-}
-
-function bindPhantom(provider) {
-  if (boundProvider === provider) return;
-
-  boundProvider = provider;
-
-  provider.on?.("accountChanged", publicKey => {
-    walletAddress =
-      publicKey?.toString() || null;
-
-    renderWallet();
-
-    if (walletAddress) {
-      toast("Wallet gewechselt", "good");
-    }
+/* ---------- RPC ---------- */
+async function rpc(method, params){
+  const r = await fetch(RPC, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({jsonrpc: "2.0", id: 1, method, params})
   });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message || "RPC Fehler");
+  return j.result;
+}
 
-  provider.on?.("disconnect", () => {
-    walletAddress = null;
-    walletConnecting = false;
+async function fetchPrices(){
+  try{
+    const r = await fetch(PRICE_URL);
+    const j = await r.json();
+    if (j.solana && j.solana.eur) solEur = j.solana.eur;
+    if (j["usd-coin"] && j["usd-coin"].eur) usdcEur = j["usd-coin"].eur;
+  }catch(e){ /* alten Kurs behalten */ }
+}
 
-    renderWallet();
+async function fetchBalances(){
+  if (!pubkey) return;
+  await fetchPrices();
+
+  let lamports = 0;
+  let usdc = 0;
+
+  try{
+    const b = await rpc("getBalance", [pubkey]);
+    lamports = b.value || 0;
+  }catch(e){}
+
+  try{
+    const t = await rpc("getTokenAccountsByOwner", [pubkey, {mint: USDC_MINT}, {encoding: "jsonParsed"}]);
+    for (const acc of (t.value || [])){
+      const amt = acc.account?.data?.parsed?.info?.tokenAmount?.uiAmount;
+      if (typeof amt === "number") usdc += amt;
+    }
+  }catch(e){}
+
+  const sol = lamports / 1e9;
+  const total = sol * solEur + usdc * usdcEur;
+
+  $("pillVal").textContent = total.toLocaleString("de-DE", {style:"currency", currency:"EUR"});
+  $("pillSub").textContent =
+    "SOL " + sol.toLocaleString("de-DE", {maximumFractionDigits: 4}) +
+    " · USDC " + usdc.toLocaleString("de-DE", {maximumFractionDigits: 2});
+}
+
+/* ---------- UI State ---------- */
+function setConnected(pk){
+  pubkey = pk;
+  $("connectBtn").classList.add("hidden");
+  $("accountBtn").classList.remove("hidden");
+  $("pill").classList.remove("hidden");
+  $("acctShort").textContent = pk.slice(0, 4) + "…" + pk.slice(-4);
+  $("acctFull").textContent = pk;
+
+  $("pillVal").textContent = "…";
+  $("pillSub").textContent = "lade…";
+
+  fetchBalances();
+  clearInterval(pollId);
+  pollId = setInterval(fetchBalances, 15000);
+}
+
+function setDisconnected(){
+  pubkey = null;
+  clearInterval(pollId);
+  closeMenu();
+  $("accountBtn").classList.add("hidden");
+  $("pill").classList.add("hidden");
+  $("connectBtn").classList.remove("hidden");
+}
+
+function openMenu(){ menuOpen = true; $("menu").classList.remove("hidden"); }
+function closeMenu(){ menuOpen = false; $("menu").classList.add("hidden"); }
+
+/* ---------- Actions ---------- */
+async function connect(){
+  const p = getProvider();
+  if (!p){
+    toast("Phantom nicht gefunden – bitte installieren");
+    window.open("https://phantom.app/", "_blank");
+    return;
+  }
+  try{
+    const res = await p.connect();
+    provider = p;
+    const pk = res.publicKey.toString();
+    setConnected(pk);
+    toast("Wallet verknüpft");
+    bindProviderEvents();
+  }catch(e){
+    toast("Verbindung abgebrochen");
+  }
+}
+
+async function disconnect(){
+  try{ if (provider) await provider.disconnect(); }catch(e){}
+  setDisconnected();
+  toast("Wallet getrennt");
+}
+
+function bindProviderEvents(){
+  if (!provider || !provider.on) return;
+  provider.on("disconnect", () => { setDisconnected(); toast("Wallet getrennt"); });
+  provider.on("accountChanged", pk => {
+    if (pk) { setConnected(pk.toString()); }
+    else { setDisconnected(); }
   });
 }
 
-async function connectPhantom() {
-  if (walletConnecting) return;
-
-  const provider = getPhantom();
-
-  if (!provider) {
-    showPhantomHelp();
-
-    toast(
-      "Phantom wurde nicht erkannt",
-      "bad"
-    );
-
-    return;
-  }
-
-  walletConnecting = true;
-
-  renderWallet();
-
-  let timeout;
-
-  try {
-    bindPhantom(provider);
-
-    // Direkter Aufruf durch Benutzer-Klick.
-    const request = provider.connect();
-
-    const response = await Promise.race([
-      request,
-
-      new Promise((_, reject) => {
-        timeout = setTimeout(() => {
-          reject(
-            new Error("Zeitüberschreitung")
-          );
-        }, 30000);
-      })
-    ]);
-
-    const publicKey =
-      response?.publicKey ||
-      provider.publicKey;
-
-    if (!publicKey) {
-      throw new Error(
-        "Keine öffentliche Adresse erhalten"
-      );
-    }
-
-    walletAddress = publicKey.toString();
-
-    $("#wHelp").classList.add("hide");
-
-    toast(
-      "Phantom erfolgreich verbunden",
-      "good"
-    );
-
-    tone(900, 0.15);
-
-  } catch (error) {
-    console.error(
-      "[PHANTOM]",
-      error
-    );
-
-    if (error?.code === 4001) {
-      toast(
-        "Verbindung abgelehnt",
-        "bad"
-      );
-
-    } else if (
-      error?.message === "Zeitüberschreitung"
-    ) {
-      toast(
-        "Phantom antwortet nicht. " +
-        "Bitte Extension entsperren.",
-        "bad"
-      );
-
-    } else {
-      toast(
-        "Phantom: " +
-        (error?.message || "Verbindungsfehler"),
-        "bad"
-      );
-    }
-
-  } finally {
-    clearTimeout(timeout);
-
-    walletConnecting = false;
-
-    renderWallet();
-  }
-}
-
-async function disconnectPhantom() {
-  try {
-    const provider = getPhantom();
-
-    if (provider) {
-      await provider.disconnect();
-    }
-
-  } catch (error) {
-    console.warn(error);
-
-  } finally {
-    walletAddress = null;
-    walletConnecting = false;
-
-    renderWallet();
-
-    toast("Wallet getrennt", "good");
-  }
-}
-
-$("#walletBtn").onclick = event => {
-  event.preventDefault();
-  event.stopPropagation();
-
-  if (walletAddress) {
-    $("#wmenu").classList.toggle("hide");
-    return;
-  }
-
-  connectPhantom();
+$("connectBtn").onclick = connect;
+$("accountBtn").onclick = e => { e.stopPropagation(); menuOpen ? closeMenu() : openMenu(); };
+$("disconnectBtn").onclick = disconnect;
+$("copyBtn").onclick = async () => {
+  if (!pubkey) return;
+  try{ await navigator.clipboard.writeText(pubkey); toast("Adresse kopiert"); }
+  catch(e){ toast("Kopieren fehlgeschlagen"); }
 };
-
-$("#wTry").onclick = connectPhantom;
-
-$("#wOut").onclick = disconnectPhantom;
-
-$("#wCopy").onclick = async () => {
-  if (!walletAddress) return;
-
-  try {
-    await navigator.clipboard.writeText(
-      walletAddress
-    );
-
-    toast("Adresse kopiert", "good");
-
-  } catch {
-    toast("Kopieren fehlgeschlagen", "bad");
-  }
-
-  $("#wmenu").classList.add("hide");
-};
-
-$("#wClose").onclick = () => {
-  $("#wHelp").classList.add("hide");
-};
-
-$("#wInstall").onclick = () => {
-  const mobile =
-    /Android|iPhone|iPad|iPod/i
-      .test(navigator.userAgent);
-
-  window.open(
-    mobile
-      ? "https://phantom.com/download"
-      : PHANTOM_STORE,
-    "_blank",
-    "noopener,noreferrer"
-  );
-};
-
-$("#wDeep").onclick = () => {
-  if (location.protocol !== "https:") {
-    toast("HTTPS erforderlich", "bad");
-    return;
-  }
-
-  location.href =
-    "https://phantom.app/ul/browse/" +
-    encodeURIComponent(location.href) +
-    "?ref=" +
-    encodeURIComponent(location.origin);
-};
-
-// Keine manuell eingegebene Adresse als
-// verbundene Wallet darstellen.
-
-[
-  "#addrIn",
-  "#addrSet",
-  "#addrClear",
-  "#wManual"
-].forEach(selector => {
-  $(selector)?.classList.add("hide");
-});
-
-/* =====================================================
-   BLACKJACK
-===================================================== */
-
-const SUITS = ["♠", "♥", "♦", "♣"];
-
-const RANKS = [
-  "A", "2", "3", "4", "5", "6", "7",
-  "8", "9", "10", "J", "Q", "K"
-];
-
-let shoe = [];
-let bj = null;
-let bjBusy = false;
-
-function createShoe() {
-  const cards = [];
-
-  for (let deck = 0; deck < 6; deck++) {
-    for (const suit of SUITS) {
-      for (const rank of RANKS) {
-        cards.push({
-          rank,
-          suit
-        });
-      }
-    }
-  }
-
-  return shuffle(cards);
-}
-
-function drawCard() {
-  if (shoe.length === 0) {
-    shoe = createShoe();
-  }
-
-  return shoe.pop();
-}
-
-function cardValue(card) {
-  if (card.rank === "A") return 11;
-
-  if (
-    ["J", "Q", "K"].includes(card.rank)
-  ) {
-    return 10;
-  }
-
-  return Number(card.rank);
-}
-
-function handValue(cards) {
-  let value = 0;
-  let aces = 0;
-
-  for (const card of cards) {
-    value += cardValue(card);
-
-    if (card.rank === "A") aces++;
-  }
-
-  while (value > 21 && aces > 0) {
-    value -= 10;
-    aces--;
-  }
-
-  return value;
-}
-
-function cardElement(card, hidden = false) {
-  const element = document.createElement("div");
-
-  if (hidden) {
-    element.className = "card back";
-    return element;
-  }
-
-  const red =
-    ["♥", "♦"].includes(card.suit);
-
-  element.className =
-    "card" + (red ? " red" : "");
-
-  const rank = document.createElement("div");
-  rank.className = "r";
-  rank.textContent = card.rank;
-
-  const suit = document.createElement("div");
-  suit.className = "s";
-  suit.textContent = card.suit;
-
-  element.append(rank, suit);
-
-  return element;
-}
-
-function renderBJ() {
-  const dealerCards = $("#dealerCards");
-  const playerHands = $("#playerHands");
-
-  dealerCards.replaceChildren();
-  playerHands.replaceChildren();
-
-  $("#shoeLeft").textContent = shoe.length;
-
-  if (!bj) {
-    $("#dealerVal").textContent = "";
-    updateBJButtons();
-    return;
-  }
-
-  bj.dealer.forEach((card, index) => {
-    dealerCards.appendChild(
-      cardElement(
-        card,
-        bj.hidden && index === 1
-      )
-    );
-  });
-
-  $("#dealerVal").textContent =
-    bj.hidden
-      ? handValue([bj.dealer[0]])
-      : handValue(bj.dealer);
-
-  bj.hands.forEach((hand, index) => {
-    const wrapper = document.createElement("div");
-
-    wrapper.className =
-      "hand" +
-      (
-        index === bj.active &&
-        !bj.over &&
-        !hand.done
-          ? " act"
-          : ""
-      );
-
-    const row = document.createElement("div");
-    row.className = "row";
-
-    hand.cards.forEach(card => {
-      row.appendChild(cardElement(card));
-    });
-
-    const label = document.createElement("div");
-
-    label.className = "hval";
-
-    label.textContent =
-      handValue(hand.cards) +
-      " · " +
-      nf(hand.bet) +
-      " DEMO";
-
-    wrapper.append(row, label);
-
-    if (hand.result) {
-      const result =
-        document.createElement("div");
-
-      result.className =
-        "hres " + hand.result;
-
-      result.textContent =
-        hand.result === "win"
-          ? "Gewonnen"
-          : hand.result === "push"
-            ? "Unentschieden"
-            : "Verloren";
-
-      wrapper.appendChild(result);
-    }
-
-    playerHands.appendChild(wrapper);
-  });
-
-  updateBJButtons();
-}
-
-function updateBJButtons() {
-  const live = Boolean(bj && !bj.over);
-
-  $("#dealBtn").classList.toggle(
-    "hide",
-    live
-  );
-
-  $("#dealBtn").disabled = bjBusy;
-
-  $("#bjBet").disabled = live || bjBusy;
-
-  [
-    "#hitBtn",
-    "#standBtn",
-    "#dblBtn",
-    "#splitBtn"
-  ].forEach(selector => {
-    $(selector).classList.toggle(
-      "hide",
-      !live
-    );
-
-    $(selector).disabled = bjBusy;
-  });
-
-  if (!live) return;
-
-  const hand = bj.hands[bj.active];
-
-  if (!hand) return;
-
-  $("#dblBtn").disabled =
-    bjBusy ||
-    hand.cards.length !== 2 ||
-    hand.bet > DEMO;
-
-  $("#splitBtn").disabled =
-    bjBusy ||
-    hand.cards.length !== 2 ||
-    hand.cards[0].rank !== hand.cards[1].rank ||
-    bj.hands.length >= 4 ||
-    hand.bet > DEMO;
-}
-
-function makeHand(cards, bet) {
-  return {
-    cards,
-    bet,
-    done: false,
-    result: null
-  };
-}
-
-function dealBJ() {
-  if (bjBusy || (bj && !bj.over)) return;
-
-  const bet = Number($("#bjBet").value);
-
-  if (!debit(bet)) return;
-
-  if (shoe.length < 60) {
-    shoe = createShoe();
-  }
-
-  const playerFirst = drawCard();
-  const dealerFirst = drawCard();
-  const playerSecond = drawCard();
-  const dealerSecond = drawCard();
-
-  bj = {
-    dealer: [dealerFirst, dealerSecond],
-    hands: [
-      makeHand(
-        [playerFirst, playerSecond],
-        bet
-      )
-    ],
-    active: 0,
-    hidden: true,
-    over: false
-  };
-
-  soundCard();
-
-  $("#bjMsg").textContent =
-    "Deine Runde – Hit oder Stand?";
-
-  renderBJ();
-
-  const playerBlackjack =
-    handValue(bj.hands[0].cards) === 21;
-
-  const dealerBlackjack =
-    handValue(bj.dealer) === 21;
-
-  if (playerBlackjack || dealerBlackjack) {
-    bj.hidden = false;
-    bj.over = true;
-
-    const hand = bj.hands[0];
-
-    hand.done = true;
-
-    if (playerBlackjack && dealerBlackjack) {
-      hand.result = "push";
-
-      credit(bet);
-
-      $("#bjMsg").textContent =
-        "Beide Blackjack – Einsatz zurück.";
-
-    } else if (playerBlackjack) {
-      hand.result = "win";
-
-      const payout = round(bet * 2.5);
-
-      credit(payout);
-
-      $("#bjMsg").textContent =
-        "BLACKJACK! Auszahlung: " +
-        nf(payout) +
-        " DEMO";
-
-      flash("win");
-      soundWin();
-
-      winPop("+" + nf(payout) + " DEMO");
-
-    } else {
-      hand.result = "lose";
-
-      $("#bjMsg").textContent =
-        "Dealer hat Blackjack.";
-
-      flash("lose");
-      soundLose();
-    }
-
-    renderBJ();
-  }
-}
-
-async function nextBJHand() {
-  if (!bj || bj.over || bjBusy) return;
-
-  const next = bj.hands.findIndex(
-    hand => !hand.done
-  );
-
-  if (next >= 0) {
-    bj.active = next;
-
-    $("#bjMsg").textContent =
-      "Hand " + (next + 1) + " ist dran.";
-
-    renderBJ();
-
-    return;
-  }
-
-  bjBusy = true;
-  bj.hidden = false;
-
-  renderBJ();
-
-  const hasLiveHand = bj.hands.some(
-    hand => handValue(hand.cards) <= 21
-  );
-
-  if (hasLiveHand) {
-    while (handValue(bj.dealer) < 17) {
-      await sleep(400);
-
-      bj.dealer.push(drawCard());
-
-      soundCard();
-      renderBJ();
-    }
-  }
-
-  const dealerTotal = handValue(bj.dealer);
-
-  let payout = 0;
-  let totalBet = 0;
-
-  bj.hands.forEach(hand => {
-    totalBet += hand.bet;
-
-    const playerTotal =
-      handValue(hand.cards);
-
-    if (playerTotal > 21) {
-      hand.result = "lose";
-
-    } else if (
-      dealerTotal > 21 ||
-      playerTotal > dealerTotal
-    ) {
-      hand.result = "win";
-
-      payout += hand.bet * 2;
-
-    } else if (playerTotal === dealerTotal) {
-      hand.result = "push";
-
-      payout += hand.bet;
-
-    } else {
-      hand.result = "lose";
-    }
-  });
-
-  bj.over = true;
-  bjBusy = false;
-
-  payout = round(payout);
-
-  if (payout > 0) {
-    credit(payout);
-  }
-
-  const profit = round(payout - totalBet);
-
-  if (profit > 0) {
-    flash("win");
-    soundWin();
-
-    winPop("+" + nf(profit) + " DEMO");
-
-    burst(
-      innerWidth / 2,
-      innerHeight / 2,
-      "#19b57a"
-    );
-
-    $("#bjMsg").textContent =
-      "Gewonnen! Gewinn: " +
-      nf(profit) +
-      " DEMO";
-
-  } else if (profit === 0) {
-    $("#bjMsg").textContent =
-      "Unentschieden – Einsatz zurück.";
-
-  } else {
-    flash("lose");
-    soundLose();
-
-    $("#bjMsg").textContent =
-      "Verloren. Dealer: " +
-      dealerTotal;
-  }
-
-  renderBJ();
-}
-
-function hitBJ() {
-  if (!bj || bj.over || bjBusy) return;
-
-  const hand = bj.hands[bj.active];
-
-  if (hand.done) return;
-
-  hand.cards.push(drawCard());
-
-  soundCard();
-
-  const value = handValue(hand.cards);
-
-  if (value >= 21) {
-    hand.done = true;
-
-    if (value > 21) {
-      hand.result = "lose";
-    }
-  }
-
-  renderBJ();
-
-  if (hand.done) {
-    nextBJHand();
-  }
-}
-
-function standBJ() {
-  if (!bj || bj.over || bjBusy) return;
-
-  bj.hands[bj.active].done = true;
-
-  nextBJHand();
-}
-
-function doubleBJ() {
-  if (!bj || bj.over || bjBusy) return;
-
-  const hand = bj.hands[bj.active];
-
-  if (hand.cards.length !== 2) return;
-
-  if (!debit(hand.bet)) return;
-
-  hand.bet = round(hand.bet * 2);
-
-  hand.cards.push(drawCard());
-
-  hand.done = true;
-
-  soundCard();
-
-  renderBJ();
-
-  nextBJHand();
-}
-
-function splitBJ() {
-  if (!bj || bj.over || bjBusy) return;
-
-  const hand = bj.hands[bj.active];
-
-  if (
-    hand.cards.length !== 2 ||
-    hand.cards[0].rank !== hand.cards[1].rank ||
-    bj.hands.length >= 4
-  ) return;
-
-  if (!debit(hand.bet)) return;
-
-  const moved = hand.cards.pop();
-
-  hand.cards.push(drawCard());
-
-  const secondHand = makeHand(
-    [moved, drawCard()],
-    hand.bet
-  );
-
-  bj.hands.splice(
-    bj.active + 1,
-    0,
-    secondHand
-  );
-
-  soundCard();
-
-  $("#bjMsg").textContent =
-    "Hand geteilt.";
-
-  renderBJ();
-}
-
-$("#dealBtn").onclick = dealBJ;
-$("#hitBtn").onclick = hitBJ;
-$("#standBtn").onclick = standBJ;
-$("#dblBtn").onclick = doubleBJ;
-$("#splitBtn").onclick = splitBJ;
-
-/* =====================================================
-   ROULETTE
-===================================================== */
-
-const ORDER = [
-  0,32,15,19,4,21,2,25,17,34,
-  6,27,13,36,11,30,8,23,10,
-  5,24,16,33,1,20,14,31,9,
-  22,18,29,7,28,12,35,3,26
-];
-
-const REDS = [
-  1,3,5,7,9,12,14,16,18,
-  19,21,23,25,27,30,32,34,36
-];
-
-const isRed = number =>
-  REDS.includes(number);
-
-let bets = new Map();
-let betHistory = [];
-
-let spinning = false;
-let wheelRotation = 0;
-let ballRotation = 0;
-
-let rouletteHistory = [];
-
-function buildWheel() {
-  const wheel = $("#wheel");
-
-  if (!wheel) return;
-
-  const segment = 360 / ORDER.length;
-
-  wheel.style.background =
-    "conic-gradient(" +
-    ORDER.map((number, index) => {
-      const color =
-        number === 0
-          ? "#12814c"
-          : isRed(number)
-            ? "#a82b3a"
-            : "#12181e";
-
-      return (
-        color +
-        " " +
-        index * segment +
-        "deg " +
-        (index + 1) * segment +
-        "deg"
-      );
-    }).join(",") +
-    ")";
-
-  wheel.replaceChildren();
-
-  ORDER.forEach((number, index) => {
-    const angle =
-      index * segment + segment / 2;
-
-    const wrapper =
-      document.createElement("span");
-
-    wrapper.className = "wnum";
-
-    wrapper.style.transform =
-      "rotate(" + angle + "deg)";
-
-    const label = document.createElement("i");
-
-    label.textContent = number;
-
-    wrapper.appendChild(label);
-
-    wheel.appendChild(wrapper);
-  });
-}
-
-function buildBoard() {
-  const grid = $("#rlGrid");
-  const outside = $("#rlOut");
-
-  // FIX:
-  // Die alte Version suchte nur nach einer ID,
-  // obwohl das Element eine CSS-Klasse hatte.
-
-  const board =
-    $("#rlboard") ||
-    $(".rlboard");
-
-  if (!grid || !outside || !board) {
-    console.error(
-      "Roulette HTML-Elemente fehlen"
-    );
-
-    return;
-  }
-
-  board.id = "rlboard";
-
-  grid.replaceChildren();
-  outside.replaceChildren();
-
-  for (let row = 0; row < 3; row++) {
-    for (let column = 0; column < 12; column++) {
-      const number =
-        column * 3 + (3 - row);
-
-      const cell = document.createElement("div");
-
-      cell.className =
-        "cell " +
-        (isRed(number) ? "red" : "black");
-
-      cell.textContent = number;
-
-      cell.dataset.spot =
-        "straight:" + number;
-
-      grid.appendChild(cell);
-    }
-  }
-
-  const outsideBets = [
-    ["dozen:1", "1. Dutzend"],
-    ["dozen:2", "2. Dutzend"],
-    ["dozen:3", "3. Dutzend"],
-
-    ["low", "1–18"],
-    ["even", "Gerade"],
-    ["red", "Rot"],
-
-    ["black", "Schwarz"],
-    ["odd", "Ungerade"],
-    ["high", "19–36"],
-
-    ["col:1", "Spalte 1"],
-    ["col:2", "Spalte 2"],
-    ["col:3", "Spalte 3"]
-  ];
-
-  outsideBets.forEach(([spot, label]) => {
-    const cell = document.createElement("div");
-
-    cell.className =
-      "out" +
-      (spot === "red" ? " red" : "");
-
-    cell.dataset.spot = spot;
-    cell.textContent = label;
-
-    if (spot === "black") {
-      cell.style.background = "#080b10";
-      cell.style.color = "#ffffff";
-    }
-
-    outside.appendChild(cell);
-  });
-
-  // Ein zentraler Click-Handler für alle Felder.
-
-  board.onclick = event => {
-    const element =
-      event.target.closest("[data-spot]");
-
-    if (!element || spinning) return;
-
-    placeBet(
-      element.dataset.spot,
-      element
-    );
-  };
-
-  console.log(
-    "✅ Roulette-Klicksteuerung aktiviert"
-  );
-}
-
-function rouletteTotal() {
-  let total = 0;
-
-  for (const amount of bets.values()) {
-    total += amount;
-  }
-
-  return round(total);
-}
-
-function placeBet(spot, element) {
-  if (spinning) return;
-
-  const amount = Number($("#rlBet").value);
-
-  if (
-    !Number.isFinite(amount) ||
-    amount < 0.01
-  ) {
-    toast("Ungültiger Einsatz", "bad");
-    return;
-  }
-
-  const total = rouletteTotal();
-
-  if (total + amount > DEMO + 0.0000001) {
-    toast(
-      "Nicht genügend Demo-Guthaben",
-      "bad"
-    );
-
-    return;
-  }
-
-  bets.set(
-    spot,
-    round((bets.get(spot) || 0) + amount)
-  );
-
-  betHistory.push({
-    spot,
-    amount
-  });
-
-  soundChip();
-
-  if (element) {
-    const rect =
-      element.getBoundingClientRect();
-
-    burst(
-      rect.left + rect.width / 2,
-      rect.top + rect.height / 2
-    );
-  }
-
-  paintBets();
-}
-
-function paintBets() {
-  $$("[data-spot]").forEach(element => {
-    const spot = element.dataset.spot;
-
-    const amount = bets.get(spot);
-
-    let badge = element.querySelector(".badge");
-
-    if (amount && amount > 0) {
-      if (!badge) {
-        badge = document.createElement("span");
-
-        badge.className = "badge";
-
-        badge.style.position = "absolute";
-        badge.style.right = "2px";
-        badge.style.top = "2px";
-
-        badge.style.background = "#e9c877";
-        badge.style.color = "#111";
-        badge.style.padding = "2px 5px";
-        badge.style.borderRadius = "8px";
-        badge.style.fontSize = "10px";
-        badge.style.pointerEvents = "none";
-
-        element.style.position = "relative";
-
-        element.appendChild(badge);
-      }
-
-      badge.textContent = nf(amount);
-
-      element.style.outline =
-        "2px solid #e9c877";
-
-    } else {
-      badge?.remove();
-
-      element.style.outline = "";
-    }
-  });
-
-  $("#rlTotal").textContent =
-    nf(rouletteTotal()) + " DEMO";
-}
-
-function roulettePayout(number, placedBets) {
-  let payout = 0;
-
-  for (const [spot, amount] of placedBets) {
-    const [type, parameter] =
-      spot.split(":");
-
-    if (type === "straight") {
-      if (Number(parameter) === number) {
-        payout += amount * 36;
-      }
-
-      continue;
-    }
-
-    if (number === 0) continue;
-
-    if (
-      type === "dozen" &&
-      Math.ceil(number / 12) ===
-        Number(parameter)
-    ) {
-      payout += amount * 3;
-    }
-
-    if (
-      type === "col" &&
-      ((number - 1) % 3) + 1 ===
-        Number(parameter)
-    ) {
-      payout += amount * 3;
-    }
-
-    if (type === "red" && isRed(number)) {
-      payout += amount * 2;
-    }
-
-    if (type === "black" && !isRed(number)) {
-      payout += amount * 2;
-    }
-
-    if (type === "even" && number % 2 === 0) {
-      payout += amount * 2;
-    }
-
-    if (type === "odd" && number % 2 === 1) {
-      payout += amount * 2;
-    }
-
-    if (type === "low" && number <= 18) {
-      payout += amount * 2;
-    }
-
-    if (type === "high" && number >= 19) {
-      payout += amount * 2;
-    }
-  }
-
-  return round(payout);
-}
-
-function addRouletteHistory(number) {
-  rouletteHistory.unshift(number);
-
-  rouletteHistory =
-    rouletteHistory.slice(0, 10);
-
-  const history = $("#rlHist");
-
-  history.replaceChildren();
-
-  rouletteHistory.forEach(value => {
-    const element = document.createElement("i");
-
-    element.className =
-      value === 0
-        ? "g"
-        : isRed(value)
-          ? "r"
-          : "b";
-
-    element.textContent = value;
-
-    history.appendChild(element);
-  });
-}
-
-async function spinRoulette() {
-  if (spinning) return;
-
-  const total = rouletteTotal();
-
-  if (total < 0.01) {
-    toast("Bitte zuerst Chips setzen", "bad");
-    return;
-  }
-
-  if (!debit(total)) return;
-
-  spinning = true;
-
-  const placedBets = new Map(bets);
-
-  $("#spinBtn").disabled = true;
-  $("#spinBtn").textContent = "Dreht…";
-
-  $("#rlBet").disabled = true;
-
-  const index = rnd(37);
-  const number = ORDER[index];
-
-  const segment = 360 / 37;
-
-  const target =
-    index * segment + segment / 2;
-
-  const current =
-    ((wheelRotation % 360) + 360) % 360;
-
-  wheelRotation +=
-    360 * 6 +
-    ((360 - target - current + 360) % 360);
-
-  ballRotation -= 360 * 9;
-
-  const wheel = $("#wheel");
-
-  const ballArm = $("#ballarm");
-  const ball = $("#ball");
-
-  $("#rlResult").textContent =
-    "Viel Glück!";
-
-  ball.classList.remove("drop");
-
-  wheel.style.transform =
-    "rotate(" + wheelRotation + "deg)";
-
-  ballArm.style.transform =
-    "rotate(" + ballRotation + "deg)";
-
-  for (let i = 0; i < 30; i++) {
-    setTimeout(() => {
-      tone(1200, 0.035, "square", 0.012);
-    }, i * 45 + i * i * 4);
-  }
-
-  setTimeout(() => {
-    ball.classList.add("drop");
-  }, 4300);
-
-  await sleep(5800);
-
-  const payout =
-    roulettePayout(number, placedBets);
-
-  const color =
-    number === 0
-      ? "Grün"
-      : isRed(number)
-        ? "Rot"
-        : "Schwarz";
-
-  $("#rlResult").textContent =
-    number + " · " + color;
-
-  $("#rlResult").style.color =
-    number === 0
-      ? "#19b57a"
-      : isRed(number)
-        ? "#ff6272"
-        : "#eee";
-
-  const winningCell = $(
-    '[data-spot="straight:' + number + '"]'
-  );
-
-  if (winningCell) {
-    winningCell.classList.add("hit");
-
-    setTimeout(() => {
-      winningCell.classList.remove("hit");
-    }, 1900);
-  }
-
-  addRouletteHistory(number);
-
-  if (payout > 0) {
-    credit(payout);
-  }
-
-  const profit = round(payout - total);
-
-  if (profit > 0) {
-    soundWin();
-
-    flash("win");
-
-    winPop("+" + nf(profit) + " DEMO");
-
-    burst(
-      innerWidth / 2,
-      innerHeight / 2,
-      "#19b57a"
-    );
-
-    toast(
-      "Auszahlung: " + nf(payout) + " DEMO",
-      "good"
-    );
-
-  } else if (profit === 0) {
-    toast("Einsatz zurück");
-
-  } else {
-    soundLose();
-
-    flash("lose");
-
-    toast(
-      "Verloren: " +
-      nf(Math.abs(profit)) +
-      " DEMO",
-      "bad"
-    );
-  }
-
-  bets.clear();
-
-  betHistory = [];
-
-  paintBets();
-
-  spinning = false;
-
-  $("#spinBtn").disabled = false;
-  $("#spinBtn").textContent = "Drehen";
-
-  $("#rlBet").disabled = false;
-}
-
-$("#spinBtn").onclick = spinRoulette;
-
-$("#clearChip").onclick = () => {
-  if (spinning) return;
-
-  bets.clear();
-
-  betHistory = [];
-
-  paintBets();
-
-  soundChip();
-};
-
-$("#undoChip").onclick = () => {
-  if (spinning) return;
-
-  const lastBet = betHistory.pop();
-
-  if (!lastBet) return;
-
-  const remaining = round(
-    (bets.get(lastBet.spot) || 0) -
-    lastBet.amount
-  );
-
-  if (remaining > 0) {
-    bets.set(lastBet.spot, remaining);
-
-  } else {
-    bets.delete(lastBet.spot);
-  }
-
-  paintBets();
-
-  soundChip();
-};
-
-// Sinnvollere Chips für das Demo-Guthaben.
-
-const chipValues = [1, 5, 10, 20, 50];
-
-$$("#chipRack .chip").forEach((button, index) => {
-  const value = chipValues[index];
-
-  if (value !== undefined) {
-    button.dataset.val = String(value);
-    button.textContent = String(value);
-  }
-
-  button.classList.toggle(
-    "on",
-    value === 5
-  );
-
-  button.onclick = () => {
-    if (spinning) return;
-
-    $("#rlBet").value = button.dataset.val;
-
-    $$("#chipRack .chip").forEach(chip => {
-      chip.classList.toggle(
-        "on",
-        chip === button
-      );
-    });
-
-    soundChip();
-  };
-});
-
-/* =====================================================
-   MINES
-===================================================== */
-
-let minesGame = null;
-let selectedMines = 3;
-
-function buildMines() {
-  const grid = $("#mnGrid");
-
-  if (!grid) {
-    console.error(
-      "Mines-Spielfeld fehlt"
-    );
-
-    return;
-  }
-
-  grid.replaceChildren();
-
-  for (let i = 0; i < 25; i++) {
-    const tile = document.createElement("div");
-
-    tile.className = "mtile";
-
-    tile.dataset.index = String(i);
-
-    tile.setAttribute("role", "button");
-
-    tile.setAttribute(
-      "aria-label",
-      "Feld " + (i + 1)
-    );
-
-    tile.tabIndex = 0;
-
-    tile.onclick = () => {
-      clickMine(i);
-    };
-
-    tile.onkeydown = event => {
-      if (
-        event.key === "Enter" ||
-        event.key === " "
-      ) {
-        event.preventDefault();
-
-        clickMine(i);
-      }
-    };
-
-    grid.appendChild(tile);
-  }
-
-  console.log(
-    "✅ Alle 25 Mines-Felder erstellt"
-  );
-}
-
-function minesMultiplier(revealed, mineCount) {
-  if (revealed === 0) return 1;
-
-  let multiplier = 0.99;
-
-  for (let i = 0; i < revealed; i++) {
-    multiplier *=
-      (25 - i) /
-      (25 - mineCount - i);
-  }
-
-  return multiplier;
-}
-
-function currentMinesMultiplier() {
-  if (!minesGame) return 1;
-
-  return minesMultiplier(
-    minesGame.revealed,
-    minesGame.mineCount
-  );
-}
-
-function updateMinesUI() {
-  const playing =
-    Boolean(minesGame && !minesGame.over);
-
-  const canCashout =
-    playing && minesGame.revealed > 0;
-
-  $("#mnStart").classList.toggle(
-    "hide",
-    playing
-  );
-
-  $("#mnTake").classList.toggle(
-    "hide",
-    !canCashout
-  );
-
-  $("#mnBet").disabled = playing;
-
-  $$("#mnSel button").forEach(button => {
-    button.disabled = playing;
-  });
-
-  const multiplier =
-    currentMinesMultiplier();
-
-  let amount = 0;
-
-  if (minesGame) {
-    if (
-      (!minesGame.over &&
-        minesGame.revealed > 0) ||
-      minesGame.won
-    ) {
-      amount = round(
-        minesGame.bet * multiplier
-      );
-    }
-  }
-
-  $("#mnMult").textContent =
-    nf(multiplier) + "×";
-
-  $("#mnCash").textContent =
-    nf(amount);
-
-  if (canCashout) {
-    $("#mnTake").textContent =
-      "Cashout " + nf(amount) + " DEMO";
-  }
-}
-
-function renderMines() {
-  const grid = $("#mnGrid");
-
-  if (!grid) return;
-
-  if (grid.children.length !== 25) {
-    buildMines();
-  }
-
-  for (let i = 0; i < 25; i++) {
-    const element = grid.children[i];
-
-    if (!element) continue;
-
-    element.className = "mtile";
-
-    element.textContent = "";
-
-    if (!minesGame) {
-      element.classList.add("locked");
-
-      element.title =
-        "Starte eine Runde";
-
-      continue;
-    }
-
-    const tile = minesGame.tiles[i];
-
-    element.title = "";
-
-    if (tile.revealed) {
-      element.classList.add("rev");
-
-      if (tile.mine) {
-        element.classList.add("bomb");
-
-        element.textContent = "💣";
-
-      } else {
-        element.classList.add("gem");
-
-        element.textContent = "💎";
-      }
-
-    } else if (minesGame.over) {
-      element.classList.add(
-        "rev",
-        "dim"
-      );
-
-      if (tile.mine) {
-        element.classList.add("bomb");
-
-        element.textContent = "💣";
-
-      } else {
-        element.classList.add("won");
-
-        element.textContent = "💎";
-      }
-    }
-  }
-
-  updateMinesUI();
-}
-
-function startMines() {
-  if (minesGame && !minesGame.over) {
-    return;
-  }
-
-  const bet = Number($("#mnBet").value);
-
-  if (!debit(bet)) return;
-
-  const tiles = Array.from(
-    { length: 25 },
-    () => ({
-      mine: false,
-      revealed: false
-    })
-  );
-
-  const positions = shuffle(
-    Array.from(
-      { length: 25 },
-      (_, index) => index
-    )
-  );
-
-  positions
-    .slice(0, selectedMines)
-    .forEach(position => {
-      tiles[position].mine = true;
-    });
-
-  minesGame = {
-    bet,
-    tiles,
-    mineCount: selectedMines,
-    revealed: 0,
-    over: false,
-    won: false
-  };
-
-  soundChip();
-
-  renderMines();
-
-  toast(
-    "Runde gestartet – " +
-    selectedMines +
-    " Minen"
-  );
-}
-
-function clickMine(index) {
-  if (!minesGame || minesGame.over) {
-    toast(
-      "Bitte zuerst eine Runde starten"
-    );
-
-    return;
-  }
-
-  const tile = minesGame.tiles[index];
-
-  if (!tile || tile.revealed) return;
-
-  tile.revealed = true;
-
-  if (tile.mine) {
-    minesGame.over = true;
-    minesGame.won = false;
-
-    renderMines();
-
-    soundLose();
-
-    flash("lose");
-
-    const grid = $("#mnGrid");
-
-    grid.classList.add("shake");
-
-    setTimeout(() => {
-      grid.classList.remove("shake");
-    }, 500);
-
-    toast(
-      "💣 Bombe – Runde verloren",
-      "bad"
-    );
-
-    return;
-  }
-
-  minesGame.revealed++;
-
-  renderMines();
-
-  tone(
-    500 + minesGame.revealed * 55,
-    0.16
-  );
-
-  const element =
-    $("#mnGrid").children[index];
-
-  if (element) {
-    const rect =
-      element.getBoundingClientRect();
-
-    burst(
-      rect.left + rect.width / 2,
-      rect.top + rect.height / 2,
-      "#19b57a"
-    );
-  }
-
-  if (
-    minesGame.revealed ===
-    25 - minesGame.mineCount
-  ) {
-    cashoutMines(true);
-  }
-}
-
-function cashoutMines(automatic = false) {
-  if (
-    !minesGame ||
-    minesGame.over ||
-    minesGame.revealed === 0
-  ) return;
-
-  const multiplier =
-    currentMinesMultiplier();
-
-  const amount = round(
-    minesGame.bet * multiplier
-  );
-
-  const profit = round(
-    amount - minesGame.bet
-  );
-
-  minesGame.over = true;
-  minesGame.won = true;
-
-  credit(amount);
-
-  renderMines();
-
-  soundWin();
-
-  flash("win");
-
-  winPop("+" + nf(profit) + " DEMO");
-
-  burst(
-    innerWidth / 2,
-    innerHeight / 2,
-    "#19b57a"
-  );
-
-  toast(
-    automatic
-      ? "Alle sicheren Felder gefunden!"
-      : "Cashout: " + nf(amount) + " DEMO",
-    "good"
-  );
-}
-
-$("#mnStart").onclick = startMines;
-
-$("#mnTake").onclick = () => {
-  cashoutMines(false);
-};
-
-$$("#mnSel button").forEach(button => {
-  button.onclick = () => {
-    if (minesGame && !minesGame.over) {
-      return;
-    }
-
-    const count = Number(button.dataset.m);
-
-    if (
-      !Number.isInteger(count) ||
-      count < 1 ||
-      count > 24
-    ) return;
-
-    selectedMines = count;
-
-    $$("#mnSel button").forEach(other => {
-      other.classList.toggle(
-        "on",
-        other === button
-      );
-    });
-
-    minesGame = null;
-
-    renderMines();
-
-    soundChip();
-  };
-});
-
-/* =====================================================
-   INITIALISIERUNG
-===================================================== */
-
-function safeInit(name, callback) {
-  try {
-    callback();
-
-    console.log(
-      "✅ " + name + " gestartet"
-    );
-
-  } catch (error) {
-    console.error(
-      "❌ Fehler bei " + name,
-      error
-    );
-
-    toast(
-      name + " konnte nicht gestartet werden",
-      "bad"
-    );
-  }
-}
-
-function boot() {
-  console.log(
-    "%c◆ KODEX CASINO – DEMO",
-    "color:#e9c877;font-size:20px;font-weight:bold;"
-  );
-
-  safeInit("Demo-Modus", setupDemo);
-
-  safeInit("Blackjack", () => {
-    shoe = createShoe();
-
-    renderBJ();
-
-    updateBJButtons();
-  });
-
-  safeInit("Roulette-Rad", () => {
-    buildWheel();
-  });
-
-  safeInit("Roulette-Spielfeld", () => {
-    buildBoard();
-
-    paintBets();
-  });
-
-  safeInit("Mines", () => {
-    buildMines();
-
-    renderMines();
-
-    updateMinesUI();
-  });
-
-  safeInit("Phantom-Oberfläche", () => {
-    renderWallet();
-
-    if (getPhantom()) {
-      console.log(
-        "✅ Offizielle Phantom Wallet erkannt"
-      );
-
-    } else {
-      console.warn(
-        "⚠️ Phantom noch nicht erkannt. " +
-        "Spiele funktionieren trotzdem."
-      );
-    }
-  });
-
-  console.log(
-    "%c✅ KODEX Initialisierung abgeschlossen",
-    "color:#19b57a;font-weight:bold;"
-  );
-}
-
-if (document.readyState === "loading") {
-  document.addEventListener(
-    "DOMContentLoaded",
-    boot,
-    { once: true }
-  );
-
-} else {
-  boot();
-}
-
+document.addEventListener("click", () => { if (menuOpen) closeMenu(); });
+$("menu").addEventListener("click", e => e.stopPropagation());
+
+/* ---------- Auto-Reconnect ---------- */
+(async function init(){
+  const p = getProvider();
+  if (!p) return;
+  provider = p;
+  try{
+    const res = await p.connect({onlyIfTrusted: true});
+    setConnected(res.publicKey.toString());
+    bindProviderEvents();
+  }catch(e){ /* nicht vertraut – still bleiben */ }
 })();
 </script>
+</body>
+</html>
