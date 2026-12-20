@@ -8,10 +8,8 @@
   *{box-sizing:border-box;margin:0;padding:0}
   :root{
     --bg:#08080d; --bg2:#0f0f18; --line:#1e1e2c;
-    --gold:#f0c05a; --gold2:#c9922f;
-    --violet:#8b5cf6;
-    --txt:#e9e9f2; --dim:#8a8aa0;
-    --green:#3ddc84; --red:#ff5f6d;
+    --gold:#f0c05a; --gold2:#c9922f; --violet:#8b5cf6;
+    --txt:#e9e9f2; --dim:#8a8aa0; --green:#3ddc84; --red:#ff5f6d;
   }
   body{
     background:
@@ -24,104 +22,68 @@
   }
   header{
     position:sticky;top:0;z-index:50;
-    display:flex;align-items:center;justify-content:space-between;gap:16px;
-    padding:14px 22px;
-    background:rgba(8,8,13,.82);
-    backdrop-filter:blur(14px);
-    border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:13px 20px;background:rgba(8,8,13,.85);
+    backdrop-filter:blur(14px);border-bottom:1px solid var(--line);
   }
   .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.5px}
-  .brand .dot{
-    width:11px;height:11px;border-radius:50%;
-    background:linear-gradient(135deg,var(--gold),var(--gold2));
-    box-shadow:0 0 14px rgba(240,192,90,.7);
-  }
-  .brand span{font-size:16px}
+  .brand .dot{width:11px;height:11px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold2));box-shadow:0 0 14px rgba(240,192,90,.7)}
+  .brand span{font-size:15px}
   .brand small{display:block;font-size:9px;letter-spacing:3px;color:var(--dim);font-weight:600}
 
-  .right{display:flex;align-items:center;gap:10px;position:relative}
+  .right{display:flex;align-items:center;gap:9px;position:relative}
+  .wstat{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--dim);padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg2)}
+  .wstat i{width:7px;height:7px;border-radius:50%;background:var(--dim);display:block}
+  .wstat.ok i{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .wstat.bad i{background:var(--red);box-shadow:0 0 8px var(--red)}
 
-  .pill{
-    display:flex;flex-direction:column;align-items:flex-end;gap:1px;
-    padding:7px 14px;border-radius:12px;
-    background:linear-gradient(180deg,rgba(240,192,90,.12),rgba(240,192,90,.04));
-    border:1px solid rgba(240,192,90,.3);
-    min-width:112px;
-  }
-  .pill .lbl{font-size:9px;letter-spacing:1.6px;color:var(--dim);text-transform:uppercase}
-  .pill .val{font-size:16px;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}
-  .pill .sub{font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums}
-
-  .btn{
-    border:0;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;
-    border-radius:11px;padding:11px 17px;transition:.18s;
-  }
-  .btn.primary{
-    background:linear-gradient(135deg,var(--gold),var(--gold2));color:#191308;
-    box-shadow:0 6px 22px rgba(240,192,90,.28);
-  }
+  .btn{border:0;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;border-radius:11px;padding:11px 16px;transition:.18s}
+  .btn.primary{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#191308;box-shadow:0 6px 22px rgba(240,192,90,.28)}
   .btn.primary:hover{transform:translateY(-1px);box-shadow:0 9px 26px rgba(240,192,90,.42)}
-  .btn.account{
-    display:flex;align-items:center;gap:8px;
-    background:var(--bg2);border:1px solid var(--line);color:var(--txt);
-  }
+  .btn.account{display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--line);color:var(--txt)}
   .btn.account:hover{border-color:#33334a}
-  .btn.account .av{
-    width:19px;height:19px;border-radius:50%;
-    background:conic-gradient(from 0deg,var(--violet),var(--gold),var(--green),var(--violet));
-  }
+  .btn.account .av{width:18px;height:18px;border-radius:50%;background:conic-gradient(from 0deg,var(--violet),var(--gold),var(--green),var(--violet))}
   .btn.account .caret{font-size:9px;color:var(--dim)}
 
-  .menu{
-    position:absolute;top:calc(100% + 9px);right:0;width:250px;
-    background:#11111b;border:1px solid var(--line);border-radius:14px;
-    padding:10px;box-shadow:0 22px 50px rgba(0,0,0,.65);
-  }
-  .menu .row{padding:9px 10px;border-radius:9px;font-size:11.5px;color:var(--dim);word-break:break-all;line-height:1.5}
-  .menu .row b{color:var(--txt);display:block;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:3px;color:var(--dim)}
-  .menu .act{
-    display:flex;justify-content:space-between;align-items:center;
-    width:100%;text-align:left;background:var(--bg2);border:1px solid var(--line);
-    color:var(--txt);padding:10px;border-radius:9px;font-size:12px;font-weight:600;
-    cursor:pointer;font-family:inherit;margin-top:7px;
-  }
+  .menu{position:absolute;top:calc(100% + 9px);right:0;width:250px;background:#11111b;border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 22px 50px rgba(0,0,0,.65)}
+  .menu .row{padding:8px 10px;border-radius:9px;font-size:11.5px;color:var(--dim);word-break:break-all;line-height:1.5}
+  .menu .row b{display:block;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:3px;color:var(--dim)}
+  .menu .act{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:var(--bg2);border:1px solid var(--line);color:var(--txt);padding:10px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;margin-top:7px}
   .menu .act:hover{border-color:#3a3a52}
   .menu .act.danger{color:var(--red);border-color:rgba(255,95,109,.3);background:rgba(255,95,109,.07)}
-  .menu .act.danger:hover{background:rgba(255,95,109,.14)}
 
-  main{max-width:1000px;margin:0 auto;padding:52px 22px 80px}
-  .hero{text-align:center;margin-bottom:46px}
-  .hero h1{
-    font-size:clamp(28px,5vw,46px);font-weight:900;line-height:1.1;
-    background:linear-gradient(120deg,#fff 15%,var(--gold) 55%,var(--violet) 95%);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-  }
-  .hero p{color:var(--dim);font-size:13.5px;margin-top:12px;max-width:440px;margin-inline:auto;line-height:1.65}
+  main{max-width:1000px;margin:0 auto;padding:40px 20px 80px}
 
-  .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:8px}
-  .card{
-    background:linear-gradient(180deg,var(--bg2),#0a0a11);
-    border:1px solid var(--line);border-radius:16px;padding:22px 18px;
-    min-height:132px;display:flex;flex-direction:column;justify-content:space-between;
-    transition:.2s;position:relative;overflow:hidden;
+  .panel{
+    text-align:center;padding:30px 22px;border-radius:20px;
+    background:linear-gradient(180deg,rgba(240,192,90,.10),rgba(240,192,90,.02));
+    border:1px solid rgba(240,192,90,.28);margin-bottom:38px;
   }
+  .panel .cap{font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:var(--dim);font-weight:700}
+  .panel .amount{
+    font-size:clamp(38px,8vw,62px);font-weight:900;letter-spacing:-1.5px;
+    color:var(--gold);margin:8px 0 4px;font-variant-numeric:tabular-nums;
+    text-shadow:0 0 40px rgba(240,192,90,.35);
+  }
+  .panel .amount .cur{font-size:.45em;font-weight:700;opacity:.7;vertical-align:super}
+  .panel .sub{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .panel .acts{margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .mini{background:var(--bg2);border:1px solid var(--line);color:var(--dim);font-size:11px;font-weight:700;padding:8px 13px;border-radius:9px;cursor:pointer;font-family:inherit}
+  .mini:hover{color:var(--txt);border-color:#3a3a52}
+
+  .hero{text-align:center;margin-bottom:38px}
+  .hero h1{font-size:clamp(26px,5vw,42px);font-weight:900;line-height:1.1;background:linear-gradient(120deg,#fff 15%,var(--gold) 55%,var(--violet) 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--dim);font-size:13px;margin-top:11px;max-width:430px;margin-inline:auto;line-height:1.65}
+
+  .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:13px}
+  .card{background:linear-gradient(180deg,var(--bg2),#0a0a11);border:1px solid var(--line);border-radius:16px;padding:20px 16px;min-height:126px;display:flex;flex-direction:column;justify-content:space-between;position:relative;transition:.2s}
   .card:hover{border-color:rgba(240,192,90,.35);transform:translateY(-3px)}
-  .card .ic{font-size:24px}
-  .card h3{font-size:14px;font-weight:700;margin-top:14px}
-  .card p{font-size:11px;color:var(--dim);margin-top:4px}
-  .card .soon{
-    position:absolute;top:12px;right:12px;font-size:8.5px;font-weight:800;
-    letter-spacing:1.2px;color:var(--dim);border:1px solid var(--line);
-    padding:3px 7px;border-radius:6px;
-  }
+  .card .ic{font-size:23px}
+  .card h3{font-size:13.5px;font-weight:700;margin-top:13px}
+  .card p{font-size:10.5px;color:var(--dim);margin-top:3px}
+  .card .soon{position:absolute;top:11px;right:11px;font-size:8px;font-weight:800;letter-spacing:1.2px;color:var(--dim);border:1px solid var(--line);padding:3px 6px;border-radius:5px}
 
-  #toast{
-    position:fixed;bottom:22px;left:50%;transform:translate(-50%,26px);
-    background:#16161f;border:1px solid var(--line);color:var(--txt);
-    padding:12px 20px;border-radius:12px;font-size:12.5px;font-weight:600;
-    opacity:0;pointer-events:none;transition:.25s;z-index:99;
-    box-shadow:0 14px 40px rgba(0,0,0,.6);
-  }
+  #toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,26px);background:#16161f;border:1px solid var(--line);color:var(--txt);padding:12px 20px;border-radius:12px;font-size:12.5px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw;text-align:center}
   #toast.on{opacity:1;transform:translate(-50%,0)}
   .hidden{display:none !important}
 </style>
@@ -135,18 +97,11 @@
   </div>
 
   <div class="right">
-    <div id="pill" class="pill hidden">
-      <span class="lbl">Balance</span>
-      <span id="pillVal" class="val">0,00 €</span>
-      <span id="pillSub" class="sub">SOL 0 · USDC 0</span>
-    </div>
-
+    <div class="wstat" id="wstat"><i></i><span id="wstatTxt">suche Wallet…</span></div>
     <button id="connectBtn" class="btn primary">Wallet verknüpfen</button>
-
     <button id="accountBtn" class="btn account hidden">
       <span class="av"></span><span id="acctShort">…</span><span class="caret">▼</span>
     </button>
-
     <div id="menu" class="menu hidden">
       <div class="row"><b>Verknüpfte Wallet</b><span id="acctFull">—</span></div>
       <button class="act" id="copyBtn"><span>Adresse kopieren</span><span>⧉</span></button>
@@ -156,10 +111,20 @@
 </header>
 
 <main>
-  <div class="hero">
+  <section id="balancePanel" class="panel hidden">
+    <div class="cap">Dein Guthaben</div>
+    <div class="amount"><span id="totalInt">0</span><span class="cur" id="totalCur">,00 €</span></div>
+    <div class="sub" id="breakdown">SOL 0 · USDC 0</div>
+    <div class="acts">
+      <button class="mini" id="refreshBtn">Aktualisieren</button>
+      <button class="mini" id="disconnectBtn2">Trennen</button>
+    </div>
+  </section>
+
+  <section id="hero" class="hero">
     <h1>Wallet verbinden. Zocken.</h1>
-    <p>USDC und SOL direkt von deiner Phantom-Wallet. Non-custodial, keine Einzahlung nötig.</p>
-  </div>
+    <p id="heroSub">USDC und SOL direkt von deiner Phantom-Wallet. Non-custodial, keine Einzahlung nötig.</p>
+  </section>
 
   <div class="games">
     <div class="card"><span class="soon">BALD</span><span class="ic">🎲</span><div><h3>Dice</h3><p>Würfel-Rolls</p></div></div>
@@ -172,168 +137,247 @@
 <div id="toast"></div>
 
 <script>
-const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
-const RPC = "https://api.mainnet-beta.solana.com";
-const PRICE_URL = "https://api.coingecko.com/api/v3/simple/price?ids=solana,usd-coin&vs_currencies=eur";
+(function(){
+  "use strict";
 
-let provider = null;
-let pubkey = null;
-let solEur = 0;
-let usdcEur = 0.92;
-let pollId = null;
-let menuOpen = false;
+  var USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+  var RPC = "https://api.mainnet-beta.solana.com";
+  var PRICE_URL = "https://api.coingecko.com/api/v3/simple/price?ids=solana,usd-coin&vs_currencies=eur";
 
-const $ = id => document.getElementById(id);
+  var provider = null;
+  var pubkey = null;
+  var solEur = 0;
+  var usdcEur = 0.92;
+  var pollId = null;
+  var menuOpen = false;
+  var busy = false;
 
-function toast(msg){
-  const t = $("toast");
-  t.textContent = msg;
-  t.classList.add("on");
-  clearTimeout(t._t);
-  t._t = setTimeout(() => t.classList.remove("on"), 2600);
-}
+  function $(id){ return document.getElementById(id); }
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 
-function getProvider(){
-  if (window.phantom && window.phantom.solana && window.phantom.solana.isPhantom) return window.phantom.solana;
-  if (window.solana && window.solana.isPhantom) return window.solana;
-  return null;
-}
+  function toast(msg, ms){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("on");
+    clearTimeout(t._t);
+    t._t = setTimeout(function(){ t.classList.remove("on"); }, ms || 3000);
+  }
 
-/* ---------- RPC ---------- */
-async function rpc(method, params){
-  const r = await fetch(RPC, {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({jsonrpc: "2.0", id: 1, method, params})
-  });
-  const j = await r.json();
-  if (j.error) throw new Error(j.error.message || "RPC Fehler");
-  return j.result;
-}
+  function log(){
+    try { console.log.apply(console, ["[wallet]"].concat([].slice.call(arguments))); } catch(e){}
+  }
 
-async function fetchPrices(){
-  try{
-    const r = await fetch(PRICE_URL);
-    const j = await r.json();
-    if (j.solana && j.solana.eur) solEur = j.solana.eur;
-    if (j["usd-coin"] && j["usd-coin"].eur) usdcEur = j["usd-coin"].eur;
-  }catch(e){ /* alten Kurs behalten */ }
-}
+  function setStatus(state, text){
+    var el = $("wstat");
+    el.className = "wstat" + (state ? " " + state : "");
+    $("wstatTxt").textContent = text;
+  }
 
-async function fetchBalances(){
-  if (!pubkey) return;
-  await fetchPrices();
+  /* ---- Provider-Suche mit Retry ---- */
+  function readProvider(){
+    if (window.phantom && window.phantom.solana && window.phantom.solana.isPhantom) return window.phantom.solana;
+    if (window.solana && window.solana.isPhantom) return window.solana;
+    if (window.solana && typeof window.solana.connect === "function") return window.solana;
+    return null;
+  }
 
-  let lamports = 0;
-  let usdc = 0;
-
-  try{
-    const b = await rpc("getBalance", [pubkey]);
-    lamports = b.value || 0;
-  }catch(e){}
-
-  try{
-    const t = await rpc("getTokenAccountsByOwner", [pubkey, {mint: USDC_MINT}, {encoding: "jsonParsed"}]);
-    for (const acc of (t.value || [])){
-      const amt = acc.account?.data?.parsed?.info?.tokenAmount?.uiAmount;
-      if (typeof amt === "number") usdc += amt;
+  async function detectProvider(){
+    for (var i = 0; i < 40; i++){
+      var p = readProvider();
+      if (p){ provider = p; return p; }
+      await sleep(150);
     }
-  }catch(e){}
-
-  const sol = lamports / 1e9;
-  const total = sol * solEur + usdc * usdcEur;
-
-  $("pillVal").textContent = total.toLocaleString("de-DE", {style:"currency", currency:"EUR"});
-  $("pillSub").textContent =
-    "SOL " + sol.toLocaleString("de-DE", {maximumFractionDigits: 4}) +
-    " · USDC " + usdc.toLocaleString("de-DE", {maximumFractionDigits: 2});
-}
-
-/* ---------- UI State ---------- */
-function setConnected(pk){
-  pubkey = pk;
-  $("connectBtn").classList.add("hidden");
-  $("accountBtn").classList.remove("hidden");
-  $("pill").classList.remove("hidden");
-  $("acctShort").textContent = pk.slice(0, 4) + "…" + pk.slice(-4);
-  $("acctFull").textContent = pk;
-
-  $("pillVal").textContent = "…";
-  $("pillSub").textContent = "lade…";
-
-  fetchBalances();
-  clearInterval(pollId);
-  pollId = setInterval(fetchBalances, 15000);
-}
-
-function setDisconnected(){
-  pubkey = null;
-  clearInterval(pollId);
-  closeMenu();
-  $("accountBtn").classList.add("hidden");
-  $("pill").classList.add("hidden");
-  $("connectBtn").classList.remove("hidden");
-}
-
-function openMenu(){ menuOpen = true; $("menu").classList.remove("hidden"); }
-function closeMenu(){ menuOpen = false; $("menu").classList.add("hidden"); }
-
-/* ---------- Actions ---------- */
-async function connect(){
-  const p = getProvider();
-  if (!p){
-    toast("Phantom nicht gefunden – bitte installieren");
-    window.open("https://phantom.app/", "_blank");
-    return;
+    return null;
   }
-  try{
-    const res = await p.connect();
-    provider = p;
-    const pk = res.publicKey.toString();
-    setConnected(pk);
-    toast("Wallet verknüpft");
-    bindProviderEvents();
-  }catch(e){
-    toast("Verbindung abgebrochen");
-  }
-}
 
-async function disconnect(){
-  try{ if (provider) await provider.disconnect(); }catch(e){}
-  setDisconnected();
-  toast("Wallet getrennt");
-}
-
-function bindProviderEvents(){
-  if (!provider || !provider.on) return;
-  provider.on("disconnect", () => { setDisconnected(); toast("Wallet getrennt"); });
-  provider.on("accountChanged", pk => {
-    if (pk) { setConnected(pk.toString()); }
-    else { setDisconnected(); }
+  window.addEventListener("phantom#initialized", function(){
+    log("phantom#initialized");
+    var p = readProvider();
+    if (p && !provider){
+      provider = p;
+      setStatus("ok", "Phantom bereit");
+    }
   });
-}
 
-$("connectBtn").onclick = connect;
-$("accountBtn").onclick = e => { e.stopPropagation(); menuOpen ? closeMenu() : openMenu(); };
-$("disconnectBtn").onclick = disconnect;
-$("copyBtn").onclick = async () => {
-  if (!pubkey) return;
-  try{ await navigator.clipboard.writeText(pubkey); toast("Adresse kopiert"); }
-  catch(e){ toast("Kopieren fehlgeschlagen"); }
-};
-document.addEventListener("click", () => { if (menuOpen) closeMenu(); });
-$("menu").addEventListener("click", e => e.stopPropagation());
+  /* ---- RPC ---- */
+  async function rpc(method, params){
+    var r = await fetch(RPC, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params })
+    });
+    var j = await r.json();
+    if (j.error) throw new Error(j.error.message || "RPC Fehler");
+    return j.result;
+  }
 
-/* ---------- Auto-Reconnect ---------- */
-(async function init(){
-  const p = getProvider();
-  if (!p) return;
-  provider = p;
-  try{
-    const res = await p.connect({onlyIfTrusted: true});
-    setConnected(res.publicKey.toString());
-    bindProviderEvents();
-  }catch(e){ /* nicht vertraut – still bleiben */ }
+  async function fetchPrices(){
+    try{
+      var r = await fetch(PRICE_URL);
+      var j = await r.json();
+      if (j.solana && j.solana.eur) solEur = j.solana.eur;
+      if (j["usd-coin"] && j["usd-coin"].eur) usdcEur = j["usd-coin"].eur;
+    }catch(e){ log("Preis-Fehler", e); }
+  }
+
+  function fmt(n, max){
+    return n.toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: max });
+  }
+
+  async function fetchBalances(){
+    if (!pubkey) return;
+    await fetchPrices();
+
+    var lamports = 0, usdc = 0;
+
+    try{
+      var b = await rpc("getBalance", [pubkey]);
+      lamports = b.value || 0;
+    }catch(e){ log("Balance-Fehler", e); }
+
+    try{
+      var t = await rpc("getTokenAccountsByOwner", [pubkey, { mint: USDC_MINT }, { encoding: "jsonParsed" }]);
+      (t.value || []).forEach(function(acc){
+        var amt = acc.account && acc.account.data && acc.account.data.parsed &&
+                  acc.account.data.parsed.info && acc.account.data.parsed.info.tokenAmount &&
+                  acc.account.data.parsed.info.tokenAmount.uiAmount;
+        if (typeof amt === "number") usdc += amt;
+      });
+    }catch(e){ log("USDC-Fehler", e); }
+
+    var sol = lamports / 1e9;
+    var total = sol * solEur + usdc * usdcEur;
+
+    var parts = fmt(total, 2).split(",");
+    $("totalInt").textContent = parts[0];
+    $("totalCur").textContent = (parts[1] ? "," + parts[1] : ",00") + " €";
+    $("breakdown").textContent = "SOL " + fmt(sol, 4) + " · USDC " + fmt(usdc, 2);
+  }
+
+  /* ---- Zustand ---- */
+  function showConnected(pk){
+    pubkey = pk;
+    $("connectBtn").classList.add("hidden");
+    $("accountBtn").classList.remove("hidden");
+    $("balancePanel").classList.remove("hidden");
+    $("hero").classList.add("hidden");
+    $("acctShort").textContent = pk.slice(0, 4) + "…" + pk.slice(-4);
+    $("acctFull").textContent = pk;
+    $("totalInt").textContent = "…";
+    $("totalCur").textContent = "";
+    $("breakdown").textContent = "lade…";
+    setStatus("ok", "verbunden");
+
+    fetchBalances();
+    clearInterval(pollId);
+    pollId = setInterval(fetchBalances, 15000);
+  }
+
+  function showDisconnected(){
+    pubkey = null;
+    clearInterval(pollId);
+    closeMenu();
+    $("accountBtn").classList.add("hidden");
+    $("balancePanel").classList.add("hidden");
+    $("hero").classList.remove("hidden");
+    $("connectBtn").classList.remove("hidden");
+    setStatus(provider ? "ok" : "bad", provider ? "Phantom bereit" : "kein Phantom");
+  }
+
+  function openMenu(){ menuOpen = true; $("menu").classList.remove("hidden"); }
+  function closeMenu(){ menuOpen = false; $("menu").classList.add("hidden"); }
+
+  /* ---- Aktionen ---- */
+  async function connect(){
+    if (busy) return;
+    busy = true;
+    try{
+      var p = provider || await detectProvider();
+      if (!p){
+        setStatus("bad", "kein Phantom");
+        toast("Phantom nicht gefunden. Extension installieren und Seite neu laden.", 5000);
+        setTimeout(function(){ window.open("https://phantom.app/download", "_blank"); }, 700);
+        return;
+      }
+      setStatus("ok", "warte auf Freigabe…");
+      var res = await p.connect();
+      var pk = (res && res.publicKey ? res.publicKey.toString() : null) ||
+               (p.publicKey ? p.publicKey.toString() : null);
+      if (!pk) throw new Error("kein Public Key");
+      log("connected", pk);
+      bindEvents();
+      showConnected(pk);
+      toast("Wallet verknüpft");
+    }catch(err){
+      log("connect-Fehler", err);
+      if (err && (err.code === 4001 || /reject|denied/i.test(err.message || ""))){
+        toast("Verbindung abgelehnt");
+      } else {
+        toast("Verbindung fehlgeschlagen: " + (err && err.message ? err.message : "unbekannt"), 5000);
+      }
+      setStatus(provider ? "ok" : "bad", provider ? "Phantom bereit" : "kein Phantom");
+    }finally{
+      busy = false;
+    }
+  }
+
+  async function disconnect(){
+    try{ if (provider && provider.disconnect) await provider.disconnect(); }catch(e){ log(e); }
+    showDisconnected();
+    toast("Wallet getrennt");
+  }
+
+  function bindEvents(){
+    if (!provider || !provider.on) return;
+    provider.on("disconnect", function(){ showDisconnected(); toast("Wallet getrennt"); });
+    provider.on("accountChanged", function(pk){
+      if (pk) showConnected(pk.toString());
+      else showDisconnected();
+    });
+  }
+
+  /* ---- Verdrahtung ---- */
+  $("connectBtn").addEventListener("click", connect);
+  $("accountBtn").addEventListener("click", function(e){
+    e.stopPropagation();
+    if (menuOpen) closeMenu(); else openMenu();
+  });
+  $("menu").addEventListener("click", function(e){ e.stopPropagation(); });
+  document.addEventListener("click", function(){ if (menuOpen) closeMenu(); });
+  $("disconnectBtn").addEventListener("click", disconnect);
+  $("disconnectBtn2").addEventListener("click", disconnect);
+  $("refreshBtn").addEventListener("click", function(){ fetchBalances(); toast("Aktualisiert"); });
+  $("copyBtn").addEventListener("click", function(){
+    if (!pubkey) return;
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(pubkey).then(function(){ toast("Adresse kopiert"); })
+        .catch(function(){ toast("Kopieren fehlgeschlagen"); });
+    } else { toast("Kopieren nicht verfügbar"); }
+  });
+
+  /* ---- Start ---- */
+  async function init(){
+    if (window.self !== window.top){
+      log("Seite läuft in einem iframe – Phantom injiziert dort oft nicht");
+    }
+    var p = await detectProvider();
+    if (!p){
+      setStatus("bad", "kein Phantom");
+      return;
+    }
+    setStatus("ok", "Phantom bereit");
+    try{
+      var res = await p.connect({ onlyIfTrusted: true });
+      var pk = res && res.publicKey ? res.publicKey.toString() : null;
+      if (pk){ bindEvents(); showConnected(pk); }
+    }catch(e){ log("Auto-Connect still", e); }
+  }
+
+  if (document.readyState === "loading"){
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();
 </script>
 </body>
