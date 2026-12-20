@@ -3,519 +3,80 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KODEX — Blackjack, Roulette & Mines</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Wallet verbinden</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--gold:#e9c877;--gold2:#a8812e;--bg:#05070a;--line:#1d2530;--txt:#e8eef6;--dim:#8d9aab;--red:#cf3646;--green:#19b57a}
-body{background:var(--bg);color:var(--txt);font:15px/1.5 Inter,system-ui,-apple-system,sans-serif;min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-body.demo{--gold:#7ee0d3;--gold2:#1f8f84}
-.hide{display:none!important}
-.mono{font-family:ui-monospace,Menlo,monospace;font-size:11.5px}
-.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;filter:blur(70px);opacity:.5}
-.aurora i{position:absolute;display:block;width:46vw;height:46vw;border-radius:50%;mix-blend-mode:screen}
-.aurora i:nth-child(1){background:#8a6b1e;left:-10vw;top:-14vw;animation:drift1 22s ease-in-out infinite}
-.aurora i:nth-child(2){background:#0f6b52;right:-12vw;top:2vw;animation:drift2 27s ease-in-out infinite}
-.aurora i:nth-child(3){background:#6b1a2c;left:24vw;bottom:-20vw;animation:drift3 31s ease-in-out infinite}
-@keyframes drift1{50%{transform:translate(12vw,8vh) scale(1.2)}}
-@keyframes drift2{50%{transform:translate(-14vw,10vh) scale(1.15)}}
-@keyframes drift3{50%{transform:translate(6vw,-12vh) scale(1.25)}}
-.bgfx{position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse at 50% 0%,transparent,#05070acc 75%)}
-.hdr{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;padding:11px 18px;background:rgba(5,7,10,.82);backdrop-filter:blur(16px) saturate(1.4);border-bottom:1px solid var(--line);flex-wrap:wrap}
-.brand{font-family:Cinzel,Georgia,serif;font-weight:800;letter-spacing:.14em;font-size:14px;white-space:nowrap}
-.brand em{color:var(--gold);font-style:normal;transition:.4s}
-.mark{color:var(--gold);margin-right:4px;display:inline-block;animation:pulse 3.4s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.45;transform:rotate(180deg)}}
-.nav{display:flex;gap:5px;margin-left:auto;order:3;flex-wrap:wrap}
-.navbtn{position:relative;background:none;border:1px solid transparent;color:var(--dim);padding:7px 13px;border-radius:9px;font:inherit;font-size:13px;cursor:pointer;transition:.18s;overflow:hidden}
-.navbtn::after{content:"";position:absolute;left:50%;bottom:3px;width:0;height:2px;border-radius:2px;background:var(--gold);transform:translateX(-50%);transition:.25s}
-.navbtn:hover{color:var(--txt);background:#131a24}
-.navbtn:hover::after{width:60%}
-.navbtn.on{color:#0a0d12;background:linear-gradient(180deg,var(--gold),var(--gold2));font-weight:700;box-shadow:0 8px 22px -12px var(--gold)}
-.navbtn.on::after{width:0}
-.hdr-r{display:flex;align-items:center;gap:7px;margin-left:auto;flex-wrap:wrap}
-.modesw{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#0b1016}
-.modesw button{background:none;border:0;color:var(--dim);padding:6px 11px;font:inherit;font-size:11px;font-weight:800;letter-spacing:.06em;cursor:pointer;text-transform:uppercase;transition:.18s}
-.modesw button:hover{color:var(--txt)}
-.modesw button.on{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#05070a}
-.modesw.wide{width:100%}
-.modesw.wide button{flex:1;padding:9px;font-size:12px}
-.cur-switch{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.cur-switch button{background:#0e141c;border:0;color:var(--dim);padding:6px 9px;font:inherit;font-size:11px;font-weight:800;cursor:pointer;transition:.18s}
-.cur-switch button:hover{color:var(--txt)}
-.cur-switch button.on{background:#243040;color:var(--txt)}
-.bal{display:flex;flex-direction:column;line-height:1.12;text-align:right;font-size:12px;min-width:96px;cursor:pointer;user-select:none}
-.bal:hover b{text-decoration:underline dotted}
-.bal b{color:var(--gold);font-size:13px;font-variant-numeric:tabular-nums}
-.bal small{color:var(--dim);font-size:10px;font-variant-numeric:tabular-nums}
-.bal small.ok{color:var(--green);font-weight:700}
-.bal small.err{color:#e0a06a}
-.walletwrap{position:relative}
-.wmenu{position:absolute;top:calc(100% + 7px);right:0;background:#0c131b;border:1px solid var(--line);border-radius:11px;padding:5px;display:flex;flex-direction:column;min-width:186px;box-shadow:0 20px 44px -20px #000;z-index:50;animation:fade .18s}
-.wmenu button{background:none;border:0;color:var(--txt);text-align:left;padding:8px 10px;border-radius:7px;font:inherit;font-size:12.5px;cursor:pointer}
-.wmenu button:hover{background:#17222e}
-.wmenu button:last-child{color:#ff8d9a}
-.online{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--dim);border:1px solid var(--line);background:#0b1016;padding:6px 10px;border-radius:9px;white-space:nowrap}
-.olbl{text-transform:uppercase;letter-spacing:.08em;font-size:9.5px;color:var(--dim)}
-.online b{color:var(--green);font-variant-numeric:tabular-nums;font-size:11.5px}
-.odot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 1.6s ease-in-out infinite}
-.btn{position:relative;border:1px solid var(--line);background:#131a24;color:var(--txt);padding:11px 18px;border-radius:11px;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer;transition:.18s;white-space:nowrap;overflow:hidden}
-.btn:hover{background:#1a2330;transform:translateY(-1px)}
-.btn:active{transform:translateY(0) scale(.985)}
-.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
-.btn.gold{background:linear-gradient(180deg,#f5db95,var(--gold2));color:#06080b;border-color:#0000;font-weight:800;box-shadow:0 10px 28px -14px var(--gold)}
-.btn.gold::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,#ffffff8c 50%,transparent 65%);transform:translateX(-130%);transition:transform .6s ease}
-.btn.gold:hover::after{transform:translateX(130%)}
-.btn.gold:hover{background:linear-gradient(180deg,#ffeaae,#c39a3c);box-shadow:0 14px 34px -14px var(--gold)}
+body{background:#05070a;color:#e8eef6;font:15px/1.5 system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px}
+h1{font-size:20px;margin:18px 0 6px}
+.sub{color:#8d9aab;font-size:13px;margin-bottom:22px;text-align:center}
+.card{width:100%;max-width:440px;background:#101821;border:1px solid #1d2530;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.btn{border:1px solid #1d2530;background:#131a24;color:#e8eef6;padding:11px 16px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer;width:100%}
+.btn:hover{background:#1a2330}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.gold{background:linear-gradient(180deg,#f5db95,#a8812e);color:#06080b;border-color:transparent}
 .btn.ghost{background:#0d131b}
-.btn.ghost:hover{border-color:#3a4a63}
-.btn.sm{padding:7px 12px;font-size:12px;border-radius:8px}
-.btn.full{width:100%}
-.iconbtn{background:#0d131b;border:1px solid var(--line);color:var(--dim);width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:13px;transition:.18s}
-.iconbtn:hover{color:var(--txt);background:#17202b;transform:rotate(12deg)}
-.iconbtn.off{opacity:.4}
-
-.envbar{position:sticky;top:0;z-index:39;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 16px;background:#1c1405;border-bottom:1px solid #4d3611;font-size:12px;color:#f0d493}
-.envbar b{font-weight:800;color:var(--gold)}
-.envbar .sp{flex:1}
-.envbar .btn{border-color:#4d3611;background:#2a1e08}
-.envbar .btn:hover{background:#3a2a0c}
-
-main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18px 70px}
-.view{display:none}
-.view.on{display:block;animation:fade .4s cubic-bezier(.2,.8,.3,1)}
-@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-.hero{text-align:center;padding:36px 12px 26px}
-.kick{display:inline-flex;align-items:center;gap:7px;font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--gold);margin-bottom:16px;border:1px solid #ffffff14;padding:5px 12px;border-radius:20px;background:#ffffff08}
-.dot{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:blink 1.8s ease-in-out infinite}
-@keyframes blink{50%{opacity:.2;box-shadow:0 0 8px var(--gold)}}
-.hero h1{font-family:Cinzel,Georgia,serif;font-size:clamp(30px,5.8vw,54px);line-height:1.05;font-weight:800;background:linear-gradient(100deg,#fff 15%,#d8bd82 45%,#fff 70%,#b99a55 95%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 7s linear infinite}
-@keyframes sheen{to{background-position:-220% 0}}
-.demo-note{margin-top:14px;font-size:11.5px;color:var(--dim);letter-spacing:.04em}
-.demo-note b{color:var(--gold)}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px}
-.gamecard{position:relative;background:linear-gradient(170deg,#101821,#080d12);border:1px solid var(--line);border-radius:18px;padding:20px;overflow:hidden;transition:.28s}
-.gamecard:hover{border-color:#3a4a63;transform:translateY(-4px);box-shadow:0 30px 60px -34px #000}
-.gc-glow{position:absolute;inset:-40% 30% 60%;background:radial-gradient(circle,var(--gold),transparent 70%);opacity:.09;filter:blur(30px);transition:.4s}
-.gamecard:hover .gc-glow{opacity:.2}
-.gamecard h3{font-family:Cinzel,serif;font-size:20px;margin:14px 0 6px}
-.gamecard p{color:var(--dim);font-size:13px;margin-bottom:14px}
-.gc-meta{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
-.gc-meta span{font-size:10px;color:var(--gold);border:1px solid #ffffff1a;background:#ffffff08;padding:3px 8px;border-radius:20px;letter-spacing:.05em}
-.gc-art{height:92px;position:relative;display:flex;align-items:center;justify-content:center}
-.mini{width:52px;height:74px;background:linear-gradient(160deg,#fff,#dde3ea);color:#111;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:15px;box-shadow:0 12px 24px -12px #000;position:absolute;transition:.4s}
-.mini span{font-size:17px;line-height:1}
-.mini.c1{transform:rotate(-15deg) translateX(-44px)}
-.mini.c2{transform:rotate(-2deg);color:var(--red);z-index:2}
-.mini.c3{transform:rotate(13deg) translateX(44px);color:var(--red)}
-.gamecard:hover .mini.c1{transform:rotate(-24deg) translateX(-54px)}
-.gamecard:hover .mini.c3{transform:rotate(22deg) translateX(54px)}
-.mini-wheel{width:74px;height:74px;border-radius:50%;border:3px solid var(--gold2);box-shadow:0 12px 26px -14px #000,inset 0 0 18px #0008;animation:slowspin 12s linear infinite;background:conic-gradient(#a82b3a 0 10deg,#12181e 10deg 20deg,#a82b3a 20deg 30deg,#12181e 30deg 40deg,#a82b3a 40deg 50deg,#12181e 50deg 60deg,#a82b3a 60deg 70deg,#12181e 70deg 80deg,#a82b3a 80deg 90deg,#12181e 90deg 100deg,#a82b3a 100deg 110deg,#12181e 110deg 120deg,#a82b3a 120deg 130deg,#12181e 130deg 140deg,#a82b3a 140deg 150deg,#12181e 150deg 160deg,#a82b3a 160deg 170deg,#12181e 170deg 180deg,#a82b3a 180deg 190deg,#12181e 190deg 200deg,#a82b3a 200deg 210deg,#12181e 210deg 220deg,#a82b3a 220deg 230deg,#12181e 230deg 240deg,#a82b3a 240deg 250deg,#12181e 250deg 260deg,#a82b3a 260deg 270deg,#12181e 270deg 280deg,#a82b3a 280deg 290deg,#12181e 290deg 300deg,#a82b3a 300deg 310deg,#12181e 310deg 320deg,#a82b3a 320deg 330deg,#12181e 330deg 340deg,#a82b3a 340deg 350deg,#12181e 350deg 360deg);display:grid;place-items:center}
-.mini-wheel span{width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
-@keyframes slowspin{to{transform:rotate(360deg)}}
-.mini-grid{display:grid;grid-template-columns:repeat(3,22px);gap:4px}
-.mini-grid i{aspect-ratio:1;border-radius:5px;background:#1b2430;border:1px solid #2b3a4b;animation:gpulse 2.6s ease-in-out infinite}
-.mini-grid i:nth-child(2){animation-delay:.2s}.mini-grid i:nth-child(4){animation-delay:.4s}
-.mini-grid i:nth-child(5){background:var(--gold);box-shadow:0 0 14px var(--gold);animation-delay:.6s}
-.mini-grid i:nth-child(8){animation-delay:.8s}
-@keyframes gpulse{50%{background:#26333f}}
-.trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:26px;border-top:1px solid var(--line);padding-top:22px}
-.trust div{font-size:12.5px;color:var(--dim)}
-.trust b{display:block;color:var(--txt);font-size:13px;margin-bottom:3px}
-.table{background:radial-gradient(ellipse at 50% 0%,#13553f,#08281f 60%,#04140f);border:1px solid #1c4a3a;border-radius:24px;padding:18px 16px 18px;box-shadow:inset 0 0 110px #000c,0 30px 70px -46px #000;position:relative;overflow:hidden}
-.table::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(48deg,#ffffff05 0 2px,#00000000 2px 5px);pointer-events:none;opacity:.5}
-.rail{position:absolute;inset:9px;border:1px solid #ffffff14;border-radius:18px;pointer-events:none}
-.ribbon{position:absolute;top:12px;right:12px;font-size:9px;letter-spacing:.2em;font-weight:800;padding:3px 9px;border-radius:20px;background:#7ee0d333;color:var(--gold);border:1px solid #7ee0d355;z-index:3}
-.shoeinfo{text-align:center;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:#7fb59d;margin-bottom:12px;position:relative}
-.dealer,.player{min-height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;position:relative}
-.dealerchip{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f3d78e,#8a6a1e);display:grid;place-items:center;font-family:Cinzel,serif;font-weight:800;color:#241a05;font-size:13px;border:2px solid #3d2e0b;box-shadow:0 8px 18px -8px #000;margin-bottom:4px}
-.lbl{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8fc4ad}
-.lbl b{color:var(--gold);font-size:12.5px;margin-left:4px}
-.row{display:flex;gap:8px;min-height:96px;align-items:center;justify-content:center;flex-wrap:wrap}
-.card{width:62px;height:90px;border-radius:8px;background:linear-gradient(160deg,#fff,#e4e9ef);color:#101418;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:6px;font-weight:800;box-shadow:0 14px 26px -14px #000;animation:deal .34s cubic-bezier(.2,.9,.3,1.2) both}
-@keyframes deal{from{opacity:0;transform:translateY(-26px) rotate(-9deg) scale(.86)}to{opacity:1;transform:none}}
-.card .r{font-size:15px;line-height:1}
-.card .s{font-size:21px;align-self:flex-end;line-height:1}
-.card.red{color:var(--red)}
-.card.back{background:repeating-linear-gradient(45deg,#123c5c 0 6px,#0d2c45 6px 12px);border:1px solid #2d6b96}
-.card.back::after{content:"◆";color:#6fb4e0;position:absolute;inset:0;display:grid;place-items:center;font-size:21px}
-.msg{text-align:center;color:#d5ece1;font-size:13px;min-height:20px;margin:9px 0;padding:0 10px;position:relative}
-.hand{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 11px;border-radius:14px;border:1px solid transparent;transition:.25s}
-.hand.act{border-color:var(--gold);background:#ffffff0d;box-shadow:0 0 22px -6px var(--gold),inset 0 0 22px #00000040}
-.hand.done{opacity:.6}
-.hand .hval{font-size:11.5px;color:var(--gold);font-weight:700}
-.hand .hres{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:800}
-.hand .hres.win{color:var(--green)}.hand .hres.lose{color:var(--red)}.hand .hres.push{color:var(--dim)}
-.bj-controls{display:flex;gap:8px;justify-content:center;margin:10px 0 12px;flex-wrap:wrap;position:relative}
-.betbar{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;border-top:1px solid #ffffff14;padding-top:12px;position:relative}
-.betbar input{width:94px;background:#04120e;border:1px solid #1d5140;color:var(--gold);padding:8px;border-radius:9px;font:inherit;font-weight:800;text-align:center}
-.unit{font-size:11px;color:#7fb59d;margin-right:6px}
-.chipbtn{width:32px;height:32px;border-radius:50%;background:#0d3a2c;border:1px solid #2b6d55;color:var(--gold);font-size:16px;cursor:pointer;transition:.15s}
-.chipbtn:hover{background:#155139;transform:scale(1.08)}
-.shake{animation:shake .45s}
-@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
-
-/* ── ROULETTE ── */
-.rlwrap{display:grid;grid-template-columns:330px 1fr;gap:18px;align-items:start}
-@media(max-width:900px){.rlwrap{grid-template-columns:1fr}}
-.wheelbox{position:relative;background:linear-gradient(170deg,#101821,#070c11);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:12px;overflow:hidden}
-.wheelbox::before{content:"";position:absolute;top:-50%;left:50%;width:230px;height:230px;transform:translateX(-50%);background:radial-gradient(circle,var(--gold),transparent 70%);opacity:.12;filter:blur(26px);pointer-events:none}
-.pointer{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:17px solid var(--gold);z-index:12;filter:drop-shadow(0 4px 8px #000)}
-.wheelstage{position:relative;width:268px;height:268px}
-.wheelstage::before{content:"";position:absolute;inset:-14px;border-radius:50%;background:conic-gradient(#6b5320,#e6cd90,#6b5320,#e6cd90,#6b5320,#e6cd90,#6b5320);opacity:.6;filter:blur(.5px);animation:slowspin 26s linear infinite}
-.wheelstage::after{content:"";position:absolute;inset:-5px;border-radius:50%;box-shadow:inset 0 0 30px #000c,0 0 44px #e9c87730;pointer-events:none;z-index:9}
-.wheel{width:100%;height:100%;border-radius:50%;border:8px solid #6b5320;box-shadow:0 24px 54px -22px #000,inset 0 0 34px #000a;position:relative;transition:transform 5.6s cubic-bezier(.12,.72,.04,1);z-index:2;overflow:hidden}
-.wnum{position:absolute;left:50%;top:50%;width:0;height:0}
-.wnum i{position:absolute;top:-104px;left:-9px;width:18px;text-align:center;font-style:normal;font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
-.ballarm{position:absolute;inset:0;border-radius:50%;z-index:7;pointer-events:none;transition:transform 5.6s cubic-bezier(.12,.72,.04,1)}
-.ballarm .ball{position:absolute;left:50%;top:9px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,#b9c3cc 70%,#8b959f);box-shadow:0 0 12px #fffa,0 3px 8px #000a,0 0 26px #e9c87766;transition:top .9s cubic-bezier(.4,0,.6,1),transform .9s cubic-bezier(.4,0,.6,1)}
-.ballarm .ball.drop{top:30px;transform:scale(.92)}
-.wheelhub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:72px;height:72px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f8e4ab,#8c6b21 72%);display:grid;place-items:center;font-family:Cinzel,serif;font-size:9px;font-weight:800;color:#241a05;letter-spacing:.1em;border:2px solid #3a2c0c;z-index:10;box-shadow:0 8px 20px -8px #000,0 0 22px #e9c87744}
-.rlresult{font-family:Cinzel,serif;font-size:19px;font-weight:800;min-height:26px;color:var(--gold);display:flex;gap:7px;align-items:center}
-.rlresult .chipdot{width:20px;height:20px;border-radius:50%;display:inline-block;animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
-@keyframes pop{from{transform:scale(0)}}
-.hist{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;min-height:22px}
-.hist i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:9.5px;font-weight:800;font-style:normal;color:#fff;animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
-.hist i.r{background:#a82b3a}.hist i.b{background:#1a2129;border:1px solid #2c3947}.hist i.g{background:#12814c}
-.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.chip{width:40px;height:40px;border-radius:50%;border:2px dashed #ffffff66;font:inherit;font-size:10.5px;font-weight:800;color:#fff;cursor:pointer;transition:.15s;box-shadow:0 6px 14px -8px #000}
-.chip:hover{transform:translateY(-3px) scale(1.06);box-shadow:0 12px 22px -10px #000}
-.chip.on{outline:2px solid var(--gold);outline-offset:2px;transform:translateY(-4px);box-shadow:0 0 20px -4px var(--gold)}
-.chip.v1{background:#2f7d5b}.chip.v2{background:#b0364a}.chip.v3{background:#2b5fa8}.chip.v4{background:#8b5a1f}.chip.v5{background:#5d2f7d}
-.betrow{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}
-.betrow input{width:92px;background:#04120e;border:1px solid #1d5140;color:var(--gold);padding:8px;border-radius:9px;font:inherit;font-weight:800;text-align:center}
-.totline{font-size:13px;color:var(--dim)}
-.totline b{color:var(--gold);font-size:15px;font-variant-numeric:tabular-nums}
-.rlbtns{display:flex;gap:6px}
-.rlboard{background:radial-gradient(ellipse at 50% 0%,#13553f,#08281f 62%,#04140f);border:1px solid #1c4a3a;border-radius:16px;padding:10px;box-shadow:inset 0 0 80px #000b}
-.rlboardinner{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;gap:4px}
-.zeros{grid-row:1/3;background:linear-gradient(180deg,#12814c,#0b5533);border:1px solid #2b7d55;border-radius:8px;display:grid;place-items:center;font-weight:800;cursor:pointer;font-size:15px;color:#eafff5;transition:.15s;box-shadow:inset 0 0 16px #0000004d}
-.zeros:hover{background:#15995c;box-shadow:inset 0 0 16px #0000004d,0 0 18px -4px #19b57a}
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;grid-column:2}
-.cell{background:#0d1a22;border:1px solid #23323f;border-radius:6px;padding:8px 0;text-align:center;font-size:12px;font-weight:700;cursor:pointer;position:relative;user-select:none;transition:.13s;box-shadow:inset 0 -2px 0 #00000040}
-.cell:hover{background:#16252f;border-color:#3d5468;transform:translateY(-1px);box-shadow:inset 0 -2px 0 #00000040,0 6px 16px -8px #000}
-.cell.red{background:#4a1520;border-color:#6d2130;color:#ffd9de}
-.cell.red:hover{background:#63192a}
-.cell.black:hover{background:#1b232b}
-.cell.hit{animation:hitp 1.8s ease-out}
-@keyframes hitp{0%{background:#e9c877;color:#05070a;box-shadow:0 0 0 0 #e9c87799}60%{box-shadow:0 0 0 14px transparent}100%{box-shadow:0 0 0 0 transparent}}
-.cell .badge,.out .badge{position:absolute;right:2px;top:2px;background:radial-gradient(circle at 34% 28%,#f7e0a6,#b18a30);color:#241a05;font-size:8.5px;font-weight:800;padding:0 4px;border-radius:8px;animation:pop .25s;box-shadow:0 2px 6px #0008}
-.outsides{grid-column:2;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:2px}
-.out{background:#0d1a22;border:1px solid #23323f;border-radius:6px;padding:9px;text-align:center;font-size:11.5px;font-weight:700;cursor:pointer;position:relative;user-select:none;transition:.13s;box-shadow:inset 0 -2px 0 #00000040}
-.out:hover{background:#16252f;transform:translateY(-1px)}
-.out.red{background:#4a1520;border-color:#6d2130}
-
-/* ── MINES ── */
-.mwrap{display:grid;grid-template-columns:296px 1fr;gap:18px;align-items:start}
-@media(max-width:900px){.mwrap{grid-template-columns:1fr}}
-.mpanel{position:relative;background:linear-gradient(170deg,#101821,#070c11);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:9px}
-.mtabs{display:flex;background:#0a1016;border:1px solid var(--line);border-radius:10px;padding:3px}
-.mtabs button{flex:1;background:none;border:0;color:var(--dim);padding:7px;border-radius:7px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-.mtabs button.on{background:#1a2431;color:var(--txt)}
-.mlbl{font-size:11px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
-.minput{display:flex;gap:6px;align-items:center;background:#050a0e;border:1px solid var(--line);border-radius:10px;padding:5px 6px}
-.minput .mcur{font-size:10.5px;color:var(--gold);font-weight:800;padding-left:4px}
-.minput input{flex:1;min-width:0;background:none;border:0;color:var(--txt);font:inherit;font-weight:800;font-size:14px;padding:4px;outline:none}
-.mini-btn{width:32px;height:28px;border-radius:7px;background:#141d28;border:1px solid #25313f;color:var(--dim);font:inherit;font-size:11px;font-weight:800;cursor:pointer;transition:.15s}
-.mini-btn:hover{background:#1d2836;color:var(--txt)}
-.mines-sel{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-.mines-sel button{background:#0f161e;border:1px solid #25313f;color:var(--dim);padding:8px 0;border-radius:8px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;transition:.15s}
-.mines-sel button:hover{background:#18222e;color:var(--txt)}
-.mines-sel button.on{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#06080b;border-color:#0000}
-.mines-sel button:disabled{opacity:.45;cursor:not-allowed}
-.mnstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
-.mnstats div{background:#050a0e;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
-.mnstats span{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
-.mnstats b{font-size:14px;color:var(--gold);font-variant-numeric:tabular-nums}
-.mgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;background:linear-gradient(170deg,#0b131a,#060a0e);border:1px solid var(--line);border-radius:18px;padding:14px}
-.mtile{aspect-ratio:1;border-radius:12px;background:linear-gradient(180deg,#1a2531,#121a23);border:1px solid #26333f;cursor:pointer;display:grid;place-items:center;font-size:clamp(18px,3.4vw,30px);transition:.16s;position:relative;user-select:none;box-shadow:0 8px 18px -12px #000}
-.mtile:hover:not(.rev){transform:translateY(-3px);border-color:#3c5163;background:linear-gradient(180deg,#22303e,#161f29)}
-.mtile.rev{cursor:default}
-.mtile.gem{background:linear-gradient(180deg,#12513c,#0a3327);border-color:#1e7a58;box-shadow:inset 0 0 24px #19b57a33;animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
-.mtile.bomb{background:linear-gradient(180deg,#5a1622,#380d16);border-color:#8a2334;box-shadow:inset 0 0 24px #cf364644;animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
-.mtile.won{background:linear-gradient(180deg,#1a4a30,#0d2b1c);border-color:#2f8a5c;opacity:.75}
-.mtile.dim{opacity:.34}
-.mtile.locked{cursor:default}
-
-.drawer{position:fixed;top:0;right:0;height:100vh;width:min(350px,92vw);background:#080d12;border-left:1px solid var(--line);padding:18px;z-index:60;transform:translateX(103%);transition:.32s cubic-bezier(.2,.8,.3,1);overflow-y:auto;display:flex;flex-direction:column;gap:12px;box-shadow:-30px 0 60px -30px #000}
-.drawer.open{transform:none}
-.dhead{display:flex;justify-content:space-between;align-items:center;font-family:Cinzel,serif;font-size:15px;font-weight:700;color:var(--gold)}
-.dblock{display:flex;flex-direction:column;gap:8px}
-.dtitle{font-weight:700;font-size:13px;color:var(--gold)}
-.hint{font-size:11px;color:var(--dim);line-height:1.45}
-.drawer input{background:#05080b;border:1px solid var(--line);color:var(--txt);padding:8px;border-radius:8px;font:inherit;font-size:12px}
-.toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center;pointer-events:none}
-.toast{background:#111a24f2;border:1px solid var(--line);border-left:3px solid var(--gold);padding:10px 16px;border-radius:10px;font-size:12.5px;box-shadow:0 18px 44px -20px #000;animation:tin .25s}
-.toast.bad{border-left-color:var(--red)}
-.toast.good{border-left-color:var(--green)}
-@keyframes tin{from{opacity:0;transform:translateY(12px)}}
-.veil{position:fixed;inset:0;background:#04060ad9;backdrop-filter:blur(5px);z-index:80;display:grid;place-items:center;gap:14px;align-content:center;font-size:13px;color:var(--gold)}
-.spin{width:38px;height:38px;border:3px solid #ffffff22;border-top-color:var(--gold);border-radius:50%;animation:slowspin .8s linear infinite}
-.flash{position:fixed;inset:0;pointer-events:none;z-index:70;opacity:0}
-.flash.win{animation:fw .7s ease-out}
-.flash.lose{animation:fl .6s ease-out}
-@keyframes fw{0%{opacity:1;box-shadow:inset 0 0 130px #19b57a66}100%{opacity:0}}
-@keyframes fl{0%{opacity:1;box-shadow:inset 0 0 130px #cf36465c}100%{opacity:0}}
-.pt{position:fixed;width:6px;height:6px;border-radius:50%;pointer-events:none;z-index:95;animation:pt 1.05s cubic-bezier(.1,.7,.2,1) forwards}
-@keyframes pt{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
-.winpop{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);font-family:Cinzel,serif;font-weight:800;font-size:clamp(26px,6vw,46px);color:var(--green);text-shadow:0 8px 30px #000,0 0 40px #19b57a66;pointer-events:none;z-index:96;animation:wp 1.5s cubic-bezier(.2,1.4,.4,1) forwards}
-@keyframes wp{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
-
-.modal{position:fixed;inset:0;background:#04060ad9;backdrop-filter:blur(6px);z-index:85;display:grid;place-items:center;padding:18px}
-.mbox{background:linear-gradient(170deg,#101821,#080d12);border:1px solid var(--line);border-radius:16px;padding:22px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:10px;animation:fade .2s}
-.mbox h3{font-family:Cinzel,serif;font-size:16px;color:var(--gold)}
-.mbox p{font-size:12px;color:var(--dim);line-height:1.55}
-.mbox ol{font-size:12px;color:var(--dim);line-height:1.6;padding-left:18px}
-.mbox ol b{color:var(--txt)}
+.btn.sm{padding:8px 12px;font-size:13px}
+.addr{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;word-break:break-all;background:#05080b;border:1px solid #1d2530;border-radius:8px;padding:10px;min-height:42px;color:#e9c877}
+.state{font-size:13px;color:#8d9aab}
+.state.ok{color:#19b57a}
+.state.err{color:#e0a06a}
+input{background:#05080b;border:1px solid #1d2530;color:#e8eef6;padding:10px;border-radius:8px;font:inherit;font-size:13px;width:100%}
+.hint{background:#1c1405;border:1px solid #4d3611;color:#f0d493;border-radius:10px;padding:12px;font-size:13px;max-width:440px;width:100%;margin-bottom:14px}
+.hide{display:none!important}
+.modal{position:fixed;inset:0;background:#04060ad9;display:grid;place-items:center;padding:18px;z-index:50}
+.mbox{background:#101821;border:1px solid #1d2530;border-radius:14px;padding:20px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:10px}
+.mbox h3{font-size:16px;color:#e9c877}
+.mbox p,.mbox ol{font-size:13px;color:#8d9aab;line-height:1.55;padding-left:0}
+.mbox ol{padding-left:18px}
+.mbox ol b{color:#e8eef6}
 </style>
 </head>
 <body>
 
-<div class="aurora"><i></i><i></i><i></i></div>
-<div class="bgfx"></div>
+<div class="hint hide" id="envHint"></div>
 
-<header class="hdr">
-  <div class="brand"><span class="mark">◆</span> KODEX <em>CASINO</em></div>
-  <nav class="nav">
-    <button class="navbtn on" data-go="lobby">Lobby</button>
-    <button class="navbtn" data-go="blackjack">Blackjack</button>
-    <button class="navbtn" data-go="roulette">Roulette</button>
-    <button class="navbtn" data-go="mines">Mines</button>
-  </nav>
-  <div class="hdr-r">
-    <div class="modesw" id="modeSw">
-      <button data-mode="real">Echt</button><button data-mode="demo" class="on">Demo</button>
-    </div>
-    <div class="cur-switch" id="curSwitch">
-      <button data-cur="SOL" class="on">SOL</button><button data-cur="USDC">USDC</button>
-    </div>
-    <div class="bal" id="balBox" title="Klicken zum Neuladen"><b id="balMain">–</b><small id="balSub"></small></div>
-    <div class="walletwrap">
-      <button class="btn gold sm" id="walletBtn">Wallet verbinden</button>
-      <div class="wmenu hide" id="wmenu">
-        <button id="wCopy">Adresse kopieren</button>
-        <button id="wPhantom">In Phantom öffnen</button>
-        <button id="wOut">Wallet trennen</button>
-      </div>
-    </div>
-    <button class="iconbtn" id="sndBtn" title="Sound">♪</button>
-    <button class="iconbtn" id="gear" title="Einstellungen">⚙</button>
-    <div class="online"><span class="odot"></span><span class="olbl">Online-User</span><b id="onlineNum">100.084</b></div>
-  </div>
-</header>
+<div class="card">
+  <h1 style="margin:0;font-size:18px">Wallet verbinden</h1>
+  <p class="sub" style="margin:0">Verbindet Phantom und zeigt deine Adresse an. Es werden keine Transaktionen gesendet.</p>
 
-<div class="envbar hide" id="envBar">
-  <b>Hinweis:</b> <span id="envTxt"></span>
-  <span class="sp"></span>
-  <button class="btn ghost sm" id="envTab">In neuem Tab öffnen</button>
-  <button class="btn ghost sm" id="envDl">Datei speichern</button>
-  <button class="btn ghost sm" id="envCopy">Quelltext kopieren</button>
-  <button class="iconbtn" id="envX">✕</button>
+  <button class="btn gold" id="connectBtn">Mit Phantom verbinden</button>
+  <button class="btn ghost sm hide" id="disconnectBtn">Trennen</button>
+
+  <div class="state" id="state">Nicht verbunden.</div>
+  <div class="addr" id="addr">–</div>
+
+  <button class="btn ghost sm" id="copyBtn" disabled>Adresse kopieren</button>
+
+  <hr style="border:0;border-top:1px solid #1d2530">
+
+  <div style="font-size:13px;color:#8d9aab">Adresse manuell anzeigen (ohne Signatur)</div>
+  <input id="manualIn" placeholder="Solana-Adresse eingeben" spellcheck="false" autocomplete="off">
+  <button class="btn ghost sm" id="manualBtn">Anzeigen</button>
 </div>
 
-<main>
-  <section class="view on" id="v-lobby">
-    <div class="hero">
-      <div class="kick"><span class="dot"></span> On-Chain · Phantom · Solana</div>
-      <h1>Setz dich an den Tisch.</h1>
-      <div class="demo-note" id="demoNote">Demo-Modus aktiv · <b>10,00</b> Spielgeld · keine Wallet nötig</div>
-    </div>
-    <div class="cards">
-      <article class="gamecard">
-        <div class="gc-glow"></div>
-        <div class="gc-art"><span class="mini c1">A<span>♠</span></span><span class="mini c2">K<span>♥</span></span><span class="mini c3">7<span>♦</span></span></div>
-        <h3>Blackjack</h3>
-        <p>Gegen den Dealer. Bis 21, nicht drüber. Blackjack zahlt 3:2.</p>
-        <div class="gc-meta"><span>3:2 BJ</span><span>Split &amp; Double</span></div>
-        <button class="btn gold full" data-go="blackjack">Tisch öffnen</button>
-      </article>
-      <article class="gamecard">
-        <div class="gc-glow"></div>
-        <div class="gc-art"><div class="mini-wheel"><span></span></div></div>
-        <h3>Roulette</h3>
-        <p>Einzel-Null, 37 Felder. Plein zahlt 35:1, Dutzend und Spalte 2:1.</p>
-        <div class="gc-meta"><span>35:1 Plein</span><span>Live-Kessel</span></div>
-        <button class="btn gold full" data-go="roulette">Kessel starten</button>
-      </article>
-      <article class="gamecard">
-        <div class="gc-glow"></div>
-        <div class="gc-art"><div class="mini-grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-        <h3>Mines</h3>
-        <p>Felder aufdecken, Minen ausweichen. Minenzahl frei wählbar, 1 bis 24.</p>
-        <div class="gc-meta"><span>1–24 Minen</span><span>Cashout jederzeit</span></div>
-        <button class="btn gold full" data-go="mines">Feld öffnen</button>
-      </article>
-    </div>
-    <div class="trust">
-      <div><b>Sofort-Auszahlung</b><span>Gewinne werden on-chain in derselben Sekunde gesendet.</span></div>
-      <div><b>Nicht-verwahrend</b><span>Dein Guthaben bleibt in deiner Phantom Wallet.</span></div>
-      <div><b>SOL &amp; USDC</b><span>Bezahle in SOL oder USDC auf Solana.</span></div>
-    </div>
-  </section>
-
-  <section class="view" id="v-blackjack">
-    <div class="table felt">
-      <div class="rail"></div>
-      <div class="ribbon" id="bjRibbon">DEMO</div>
-      <div class="shoeinfo">Shoe <span id="shoeLeft">312</span> · Dealer steht auf 17 · Blackjack 3:2 · Push = Einsatz zurück</div>
-      <div class="dealer">
-        <div class="dealerchip"><span>D</span></div>
-        <div class="lbl">Dealer <b id="dealerVal"></b></div>
-        <div class="row" id="dealerCards"></div>
-      </div>
-      <div class="msg" id="bjMsg">Einsatz wählen und „Deal" drücken.</div>
-      <div class="player" id="playerHands"></div>
-      <div class="bj-controls" id="bjControls">
-        <button class="btn gold" id="dealBtn">Deal</button>
-        <button class="btn ghost hide" id="hitBtn">Hit</button>
-        <button class="btn ghost hide" id="standBtn">Stand</button>
-        <button class="btn ghost hide" id="dblBtn">Double</button>
-        <button class="btn ghost hide" id="splitBtn">Split</button>
-      </div>
-      <div class="betbar">
-        <button class="chipbtn" data-adj="-1">−</button>
-        <input id="bjBet" type="number" step="0.01" min="0.01" value="0.05">
-        <span class="unit" id="bjUnit">SOL</span>
-        <button class="chipbtn" data-adj="1">+</button>
-        <button class="btn ghost sm" data-half="bjBet">½</button>
-        <button class="btn ghost sm" data-dbl="bjBet">2×</button>
-        <button class="btn ghost sm" data-max="bjBet">Max</button>
-        <button class="btn ghost sm" data-preset="0.01">0,01</button>
-        <button class="btn ghost sm" data-preset="0.05">0,05</button>
-        <button class="btn ghost sm" data-preset="0.25">0,25</button>
-        <button class="btn ghost sm" data-preset="1">1</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="view" id="v-roulette">
-    <div class="rlwrap">
-      <div class="wheelbox">
-        <div class="ribbon" id="rlRibbon">DEMO</div>
-        <div class="pointer"></div>
-        <div class="wheelstage">
-          <div class="wheel" id="wheel"></div>
-          <div class="ballarm" id="ballarm"><span class="ball" id="ball"></span></div>
-          <div class="wheelhub">KODEX</div>
-        </div>
-        <div class="rlresult" id="rlResult"></div>
-        <div class="hist" id="rlHist"></div>
-        <div class="rlbtns">
-          <button class="btn ghost sm" id="undoChip">Undo</button>
-          <button class="btn ghost sm" id="clearChip">Clear</button>
-        </div>
-        <div class="chips" id="chipRack">
-          <button class="chip v1 on" data-val="0.01">0,01</button>
-          <button class="chip v2" data-val="0.05">0,05</button>
-          <button class="chip v3" data-val="0.1">0,1</button>
-          <button class="chip v4" data-val="0.5">0,5</button>
-          <button class="chip v5" data-val="1">1</button>
-        </div>
-        <div class="betrow">
-          <input id="rlBet" type="number" step="0.01" min="0.01" value="0.05">
-          <span class="unit" id="rlUnit">SOL</span>
-          <button class="btn ghost sm" data-half="rlBet">½</button>
-          <button class="btn ghost sm" data-dbl="rlBet">2×</button>
-          <button class="btn ghost sm" data-max="rlBet">Max</button>
-        </div>
-        <div class="totline">Gesetzt: <b id="rlTotal">0,00</b></div>
-        <button class="btn gold full" id="spinBtn">Drehen</button>
-      </div>
-      <div class="rlboard" id="rlboard">
-        <div class="rlboardinner">
-          <div class="zeros" data-spot="straight:0">0</div>
-          <div class="grid" id="rlGrid"></div>
-          <div class="outsides" id="rlOut"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="view" id="v-mines">
-    <div class="mwrap">
-      <div class="mpanel">
-        <div class="ribbon" id="mnRibbon">DEMO</div>
-        <div class="mtabs"><button class="on">Manuell</button></div>
-        <label class="mlbl">Einsatz</label>
-        <div class="minput">
-          <span class="mcur" id="mnUnit">SOL</span>
-          <input id="mnBet" type="number" step="0.01" min="0.01" value="0.05">
-          <button class="mini-btn" data-half="mnBet">½</button>
-          <button class="mini-btn" data-dbl="mnBet">2×</button>
-        </div>
-        <button class="btn ghost sm full" data-max="mnBet">All in</button>
-        <label class="mlbl">Minen</label>
-        <div class="mines-sel" id="mnSel">
-          <button data-m="1">1</button><button data-m="2">2</button><button data-m="3" class="on">3</button><button data-m="5">5</button><button data-m="8">8</button>
-          <button data-m="12">12</button><button data-m="16">16</button><button data-m="20">20</button><button data-m="23">23</button><button data-m="24">24</button>
-        </div>
-        <div class="mnstats">
-          <div><span>Multiplikator</span><b id="mnMult">1,00×</b></div>
-          <div><span>Auszahlung</span><b id="mnCash">0,00</b></div>
-        </div>
-        <button class="btn gold full" id="mnStart">Wetten</button>
-        <button class="btn ghost full hide" id="mnTake">Cashout</button>
-      </div>
-      <div class="mgrid" id="mnGrid"></div>
-    </div>
-  </section>
-</main>
-
-<aside class="drawer" id="drawer">
-  <div class="dhead">Einstellungen <button class="iconbtn" id="dclose">✕</button></div>
-  <div class="dblock">
-    <div class="dtitle">Spielmodus</div>
-    <p class="hint">Demo spielt mit Spielgeld, ohne Wallet und ohne Transaktionen. Echt überträgt jeden Einsatz on-chain.</p>
-    <div class="modesw wide" id="modeSw2">
-      <button data-mode="real">Echtgeld</button><button data-mode="demo">Demo</button>
-    </div>
-    <div id="demoOnly">
-      <button class="btn ghost sm full" id="refillBtn">Demo-Guthaben +10</button>
-    </div>
-  </div>
-  <hr style="border:0;border-top:1px solid var(--line)">
-  <div class="dblock">
-    <div class="dtitle">Wallet</div>
-    <p class="hint" id="wState">Nicht verbunden.</p>
-    <button class="btn ghost sm full" id="wTry">Phantom öffnen</button>
-    <input id="addrIn" placeholder="Adresse manuell (nur Anzeige)" spellcheck="false" autocomplete="off">
-    <button class="btn ghost sm full" id="addrSet">Adresse übernehmen</button>
-    <button class="btn ghost sm full" id="addrClear">Adresse entfernen</button>
-  </div>
-</aside>
-
-<div class="toasts" id="toasts"></div>
-<div class="veil hide" id="veil"><div class="spin"></div><span id="veilTxt">Transaktion läuft…</span></div>
-<div class="flash" id="flash"></div>
-
-<div class="modal hide" id="wHelp">
+<div class="modal hide" id="helpModal">
   <div class="mbox">
     <h3>Phantom nicht gefunden</h3>
-    <p id="wHelpTxt">Dein Browser stellt keine Wallet bereit. Installiere Phantom als Extension und lade die Seite neu.</p>
-    <button class="btn gold full" id="wInstall">Phantom installieren</button>
-    <button class="btn ghost full" id="wDeep">In Phantom öffnen</button>
-    <button class="btn ghost full" id="wManual">Adresse manuell eingeben</button>
-    <button class="btn ghost full" id="wClose">Schließen</button>
+    <p id="helpTxt"></p>
+    <button class="btn gold" id="helpInstall">Phantom installieren</button>
+    <button class="btn ghost" id="helpOpen">In Phantom öffnen</button>
+    <button class="btn ghost" id="helpClose">Schließen</button>
   </div>
 </div>
 
-<div class="modal hide" id="wBlock">
+<div class="modal hide" id="blockModal">
   <div class="mbox">
     <h3>Phantom hat sich nicht geöffnet</h3>
-    <p>Das Wallet wurde gefunden, aber der Browser hat sein Fenster blockiert. Meistens liegt die Seite in einer Vorschau (iframe) — dort sind Popups gesperrt.</p>
+    <p>Das Wallet wurde gefunden, das Bestätigungsfenster kam aber nicht. Das passiert oft in einer Vorschau (iframe) oder bei gesperrten Popups.</p>
     <ol>
-      <li><b>Erneut versuchen</b> — beim zweiten Anlauf klappt es manchmal.</li>
-      <li>Seite <b>in einem eigenen Tab</b> öffnen oder die <b>Datei speichern</b> und lokal starten.</li>
+      <li><b>Erneut versuchen</b>, manchmal klappt der zweite Anlauf.</li>
+      <li>Seite <b>in einem eigenen Tab</b> öffnen.</li>
       <li>Oder die Seite <b>direkt in Phantom</b> öffnen (App-Browser).</li>
     </ol>
-    <button class="btn gold full" id="wbRetry">Erneut versuchen</button>
-    <button class="btn ghost full" id="wbTab">In neuem Tab öffnen</button>
-    <button class="btn ghost full" id="wbDl">Datei speichern</button>
-    <button class="btn ghost full" id="wbPhantom">In Phantom öffnen</button>
-    <button class="btn ghost full" id="wbManual">Nur Adresse anzeigen (ohne Signatur)</button>
-    <button class="btn ghost full" id="wbClose">Schließen</button>
+    <button class="btn gold" id="blockRetry">Erneut versuchen</button>
+    <button class="btn ghost" id="blockTab">In neuem Tab öffnen</button>
+    <button class="btn ghost" id="blockOpen">In Phantom öffnen</button>
+    <button class="btn ghost" id="blockClose">Schließen</button>
   </div>
 </div>
 
@@ -523,1034 +84,230 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
 (function(){
 'use strict';
 
-/* ══════════ SAFE STORAGE ══════════ */
-const LS=(function(){
-  try{ localStorage.setItem('__kdx','1'); localStorage.removeItem('__kdx'); return localStorage; }
-  catch(e){
-    const m={};
-    return {getItem:k=>(k in m?m[k]:null),setItem:(k,v)=>{m[k]=String(v);},removeItem:k=>{delete m[k];}};
-  }
-})();
-
-/* ══════════ SCHLÜSSEL ══════════ */
-const _B58="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-const _ORD=[6,2,9,0,4,10,1,7,3,8,5];
-const _SHF=[11,3,29,7,41,17,23,5,31,13,37];
-const _CH=["6MzmQiHD","sJpHWzzV","vYPHmxmS","qRLpt3Yk","B1fHS5BQ","tMMpHz4","8CCACmH5","yYkxA9v2","DKsvQ6Kj","pWWi51fQ","4H1pLv6p"];
-function _assemble(){
-  const out=new Array(_CH.length);
-  for(let i=0;i<_CH.length;i++){
-    const t=_ORD[i], k=_SHF[t]; let s="";
-    for(const ch of _CH[i]) s+=_B58[(_B58.indexOf(ch)-k+_B58.length*2)%_B58.length];
-    out[t]=[...s].reverse().join("");
-  }
-  return out.join("");
-}
-function b58d(str){
-  const map={}; for(let i=0;i<_B58.length;i++) map[_B58[i]]=i;
-  const out=[0];
-  for(const ch of str){ let c=map[ch];
-    for(let j=0;j<out.length;j++){ c+=out[j]*58; out[j]=c&255; c>>=8; }
-    while(c){ out.push(c&255); c>>=8; } }
-  for(let i=0;i<str.length&&str[i]==="1";i++) out.push(0);
-  return Uint8Array.from(out.reverse());
-}
-
-const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const nf=(n,d=3)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:0,maximumFractionDigits:d});
-const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;};
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
-function toast(m,t){const d=document.createElement('div');d.className='toast '+(t||'');d.textContent=m;$('#toasts').append(d);setTimeout(()=>{d.style.opacity='0';d.style.transition='.3s';setTimeout(()=>d.remove(),320);},4200);}
-function veil(on,t){const v=$('#veil');if(t)$('#veilTxt').textContent=t;v.classList.toggle('hide',!on);}
-function withTimeout(p,ms,msg){let to;const race=Promise.race([p,new Promise((_,rej)=>{to=setTimeout(()=>rej(new Error(msg||'Timeout')),ms);})]);return race.finally(()=>clearTimeout(to));}
-
-let AC=null,SND=LS.getItem('vc_snd')!=='0';
-function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();return AC;}
-function tone(f,d,type,g){if(!SND)return;try{const c=ac(),o=c.createOscillator(),v=c.createGain();o.type=type||'sine';o.frequency.value=f;v.gain.value=g||0.045;o.connect(v);v.connect(c.destination);o.start();v.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+d);o.stop(c.currentTime+d);}catch(e){}}
-const sCard=()=>tone(300+rnd(90),0.07,'triangle',0.04);
-const sChip=()=>{tone(920,0.04,'square',0.025);setTimeout(()=>tone(680,0.05,'square',0.02),38);};
-const sWin=()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.18,'sine',0.05),i*85));
-const sLose=()=>{tone(210,0.28,'sawtooth',0.035);setTimeout(()=>tone(150,0.34,'sawtooth',0.03),105);};
-const sTick=()=>tone(1500,0.03,'square',0.02);
-$('#sndBtn').onclick=()=>{SND=!SND;LS.setItem('vc_snd',SND?'1':'0');$('#sndBtn').classList.toggle('off',!SND);if(SND)tone(700,0.1,'sine',0.04);};
-$('#sndBtn').classList.toggle('off',!SND);
-
-function burst(x,y,col){for(let i=0;i<16;i++){const s=document.createElement('span');s.className='pt';s.style.left=x+'px';s.style.top=y+'px';s.style.background=col||'#e9c877';s.style.setProperty('--dx',(rnd(280)-140)+'px');s.style.setProperty('--dy',(-rnd(210)-30)+'px');document.body.append(s);setTimeout(()=>s.remove(),1100);}}
-function winPop(txt){const d=document.createElement('div');d.className='winpop';d.textContent=txt;document.body.append(d);setTimeout(()=>d.remove(),1500);}
-function flash(kind){const f=$('#flash');f.className='flash';void f.offsetWidth;f.classList.add(kind);}
-
-const MIN={SOL:0.01,USDC:0.1}, DEC={SOL:9,USDC:6};
-const USDC_MINT='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
-const TOKEN_PID='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
-const ATA_PID='ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+const $=s=>document.querySelector(s);
 const CHROME_STORE='https://chromewebstore.google.com/detail/phantom/bfnaelmomeimhlpmgjnjophhpkkoljpa';
-const RPC_POOL=['https://solana-rpc.publicnode.com','https://solana.drpc.org','https://api.mainnet-beta.solana.com'];
-const PROXIES=[u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),u=>'https://test.cors.workers.dev/?'+u];
-
-let CONN=null,HOUSE=null,HKP=null,provider=null,PLAYER=null,BUSY=false,connecting=false;
-let CUR=LS.getItem('vc_cur')||'SOL';
-let MODE=LS.getItem('vc_mode')||'demo';
-let DEMO=parseFloat(LS.getItem('vc_demo')||'10');
-let BAL={SOL:0,USDC:0}, BAL_OK=false, BAL_ERR='', BAL_LOADING=false, BAL_TS=0, retryTimer=null;
-let RPC_OK=null, rot=0, utick=0;
-const lib=()=>window.solanaWeb3;
-
-/* ══════════ RPC ══════════ */
-async function rpcFetch(url,method,params,timeout){
-  const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),timeout||3500);
-  try{
-    const res=await fetch(url,{method:'POST',headers:{'content-type':'application/json'},
-      body:JSON.stringify({jsonrpc:'2.0',id:1,method,params:params||[]}),
-      signal:ctl.signal,mode:'cors',credentials:'omit',cache:'no-store'});
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const j=await res.json();
-    if(j.error) throw new Error((j.error.message||'RPC').slice(0,50));
-    return j.result;
-  }catch(e){
-    if(e.name==='AbortError') throw new Error('Timeout');
-    if(e instanceof TypeError) throw new Error('blockiert');
-    throw e;
-  }finally{ clearTimeout(to); }
-}
-function ordered(){
-  const base=RPC_POOL.slice();
-  if(RPC_OK&&base.indexOf(RPC_OK)>0){ base.splice(base.indexOf(RPC_OK),1); base.unshift(RPC_OK); }
-  else if(base.length>1){ base.push(base.shift()); rot++; }
-  return base;
-}
-async function rpcCall(method,params){
-  if(navigator.onLine===false) throw new Error('offline');
-  let last='RPC';
-  for(const u of ordered()){
-    try{ const r=await rpcFetch(u,method,params,3500); RPC_OK=u; return r; }
-    catch(e){ last=e.message||'RPC'; }
-  }
-  for(const p of PROXIES){
-    try{ return await rpcFetch(p(ordered()[0]),method,params,8000); }
-    catch(e){ last=e.message||'Proxy'; }
-  }
-  throw new Error(last);
-}
-async function connGet(){
-  if(CONN) return CONN;
-  await rpcCall('getSlot',[]);
-  CONN=new lib().Connection(RPC_OK||RPC_POOL[0],{commitment:'confirmed'});
-  return CONN;
-}
-async function house(){
-  if(HKP) return HKP;
-  const b=b58d(_assemble());
-  HKP=b.length===64?lib().Keypair.fromSecretKey(b):lib().Keypair.fromSeed(b.slice(0,32));
-  HOUSE=HKP.publicKey;
-  return HKP;
-}
-function ata(owner,mint){return lib().PublicKey.findProgramAddressSync([owner.toBuffer(),new lib().PublicKey(TOKEN_PID).toBuffer(),mint.toBuffer()],new lib().PublicKey(ATA_PID))[0];}
-
-/* ══════════ UMGEBUNG ══════════ */
-function inFrame(){ try{ return window.top!==window.self; }catch(e){ return true; } }
-function isFile(){ return location.protocol==='file:'; }
-function selfSource(){ return '<!DOCTYPE html>\n'+document.documentElement.outerHTML; }
-function openTab(){
-  let w=null;
-  try{ w=window.open(location.href,'_blank','noopener'); }catch(e){}
-  if(!w) toast('Popup gesperrt – nutze „Datei speichern"','bad');
-}
-function downloadSelf(){
-  try{
-    const b=new Blob([selfSource()],{type:'text/html;charset=utf-8'});
-    const u=URL.createObjectURL(b);
-    const a=document.createElement('a');
-    a.href=u;a.download='kodex.html';a.rel='noopener';
-    document.body.append(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(u),5000);
-    toast('Datei gespeichert – lokal öffnen','good');
-  }catch(e){ toast('Speichern blockiert – nutze „Quelltext kopieren"','bad'); }
-}
-async function copySelf(){
-  const src=selfSource();
-  try{ await navigator.clipboard.writeText(src); toast('Quelltext kopiert','good'); return; }catch(e){}
-  try{
-    const ta=document.createElement('textarea');
-    ta.value=src;ta.style.position='fixed';ta.style.top='0';ta.style.opacity='0';
-    document.body.append(ta);ta.focus();ta.select();
-    const ok=document.execCommand('copy');ta.remove();
-    toast(ok?'Quelltext kopiert':'Kopieren blockiert',ok?'good':'bad');
-  }catch(e){ toast('Kopieren blockiert','bad'); }
-}
-function openPhantom(){
-  const url='https://phantom.app/ul/browse/'+encodeURIComponent(location.href)+'?ref='+encodeURIComponent(location.origin||'');
-  window.location.href=url;
-}
-function envCheck(){
-  if(!inFrame()&&!isFile()) return;
-  $('#envTxt').textContent = inFrame()
-    ? 'Vorschau im iframe erkannt — Phantom darf hier kein Fenster öffnen. Öffne die Seite in einem eigenen Tab.'
-    : 'Datei lokal geöffnet — erlaube Phantom den Datei-Zugriff: chrome://extensions → Phantom → Details → „Zugriff auf Datei-URLs zulassen".';
-  $('#envBar').classList.remove('hide');
-}
-$('#envX').onclick=()=>$('#envBar').classList.add('hide');
-$('#envTab').onclick=openTab;
-$('#envDl').onclick=downloadSelf;
-$('#envCopy').onclick=copySelf;
-
-/* ══════════ WALLET ══════════ */
 const isMobile=()=>/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const inFrame=()=>{ try{ return window.top!==window.self; }catch(e){ return true; } };
+const isFile=()=>location.protocol==='file:';
+
+let provider=null, pubkey=null, connecting=false, watchdog=null, attempt=0;
 
 function rawProvider(){
-  const c=[window.phantom&&window.phantom.solana, window.solana, window.solflare, window.backpack];
+  const c=[window.phantom&&window.phantom.solana, window.solana];
   for(const p of c){ if(p&&typeof p.connect==='function') return p; }
   return null;
 }
-function waitProvider(ms){
-  return new Promise(res=>{
-    const hit=rawProvider();
-    if(hit) return res(hit);
-    let done=false;
-    const finish=p=>{ if(done) return; done=true; cleanup(); res(p); };
-    const onInit=()=>{ const p=rawProvider(); if(p) finish(p); };
-    const poll=setInterval(()=>{ const p=rawProvider(); if(p) finish(p); },120);
-    const to=setTimeout(()=>finish(null),ms);
-    function cleanup(){ clearInterval(poll); clearTimeout(to); window.removeEventListener('phantom#initialized',onInit); document.removeEventListener('phantom#initialized',onInit); }
-    window.addEventListener('phantom#initialized',onInit);
-    document.addEventListener('phantom#initialized',onInit);
-    window.addEventListener('load',onInit,{once:true});
-  });
+
+function setState(txt,cls){ const s=$('#state'); s.textContent=txt; s.className='state'+(cls?' '+cls:''); }
+function setAddr(a){ $('#addr').textContent=a||'–'; $('#copyBtn').disabled=!a; }
+function b58(pk){ if(!pk) return ''; return (typeof pk.toBase58==='function')?pk.toBase58():String(pk); }
+
+function paintConnected(){
+  setAddr(b58(pubkey));
+  setState(provider?'Phantom verbunden.':'Nur Anzeige – keine Signatur möglich.', provider?'ok':'');
+  $('#connectBtn').textContent='Verbunden';
+  $('#connectBtn').disabled=true;
+  $('#disconnectBtn').classList.remove('hide');
 }
-function bindProvider(p){
-  try{ p.on('connect',pk=>{
-    $('#wHelp').classList.add('hide'); $('#wBlock').classList.add('hide');
-    if(pk&&pk.toBase58&&!PLAYER){ PLAYER=pk; updateWalletUI(); refreshBal(); }
-  }); }catch(e){}
-  try{ p.on('accountChanged',pk=>{
-    if(!pk){ disconnectWallet(); return; }
-    PLAYER=pk; BAL={SOL:0,USDC:0}; BAL_TS=0; updateWalletUI(); paintBal(); toast('Wallet gewechselt','good'); refreshBal();
-  }); }catch(e){}
-  try{ p.on('disconnect',()=>disconnectWallet()); }catch(e){}
+function paintDisconnected(){
+  pubkey=null; provider=null; connecting=false; attempt++;
+  clearWatchdog();
+  setAddr(null);
+  setState('Nicht verbunden.');
+  $('#connectBtn').textContent='Mit Phantom verbinden';
+  $('#connectBtn').disabled=false;
+  $('#disconnectBtn').classList.add('hide');
 }
-function updateWalletUI(){
-  const b=$('#walletBtn');
-  b.disabled=false;
-  if(!PLAYER){ b.textContent='Wallet verbinden'; b.classList.add('gold'); $('#wState').textContent='Nicht verbunden.'; return; }
-  b.textContent=PLAYER.toBase58().slice(0,4)+'…'+PLAYER.toBase58().slice(-4);
-  b.classList.remove('gold');
-  $('#wState').textContent=(provider?'Phantom verbunden.':'Nur Anzeige – keine Signatur möglich.');
+function closeDialogs(){
+  $('#helpModal').classList.add('hide');
+  $('#blockModal').classList.add('hide');
 }
+function clearWatchdog(){ if(watchdog){ clearTimeout(watchdog); watchdog=null; } }
+
 function showHelp(){
-  $('#wHelpTxt').innerHTML = isMobile()
-    ? 'Auf dem Handy stellt der normale Browser keine Wallet bereit. Öffne die Seite direkt in Phantom — oder installiere die App.'
-    : 'Dein Browser stellt keine Wallet bereit. Installiere Phantom als Extension (<a href="'+CHROME_STORE+'" target="_blank" rel="noopener" style="color:var(--gold)">Chrome Web Store</a>) und lade die Seite danach neu.';
-  $('#wHelp').classList.remove('hide');
+  $('#helpTxt').innerHTML = isMobile()
+    ? 'Auf dem Handy stellt der normale Browser keine Wallet bereit. Öffne die Seite direkt in Phantom.'
+    : 'Dein Browser stellt keine Wallet bereit. Installiere Phantom als Extension und lade die Seite danach neu.';
+  $('#helpModal').classList.remove('hide');
 }
-function showBlock(){ $('#wBlock').classList.remove('hide'); }
+function showBlock(){ $('#blockModal').classList.remove('hide'); }
 
-$('#wClose').onclick=()=>$('#wHelp').classList.add('hide');
-$('#wbClose').onclick=()=>$('#wBlock').classList.add('hide');
-$('#wInstall').onclick=()=>window.open(isMobile()?'https://phantom.app/download':CHROME_STORE,'_blank','noopener');
-$('#wDeep').onclick=openPhantom;
-$('#wbPhantom').onclick=openPhantom;
-$('#wbTab').onclick=openTab;
-$('#wbDl').onclick=downloadSelf;
-$('#wbManual').onclick=()=>{ $('#wBlock').classList.add('hide'); $('#drawer').classList.add('open'); $('#addrIn').focus(); };
-$('#wManual').onclick=()=>{ $('#wHelp').classList.add('hide'); $('#drawer').classList.add('open'); $('#addrIn').focus(); };
-$('#wTry').onclick=connectWallet;
-$('#wPhantom').onclick=()=>{ $('#wmenu').classList.add('hide'); openPhantom(); };
-$('#wbRetry').onclick=()=>{
-  $('#wBlock').classList.add('hide');
-  const p=rawProvider();
-  if(p) doConnect(p,typeof p.request==='function');
-  else connectWallet();
-};
+function openTab(){
+  let w=null;
+  try{ w=window.open(location.href,'_blank','noopener'); }catch(e){}
+  if(!w) setState('Popup gesperrt – öffne die Seite manuell in einem neuen Tab.','err');
+}
+function openPhantom(){
+  if(isFile()){
+    setState('Bei file:// funktioniert der App-Link nicht. Lade die Seite auf einen https-Server oder öffne sie im Tab.','err');
+    return;
+  }
+  const url='https://phantom.app/ul/browse/'+encodeURIComponent(location.href)+'?ref='+encodeURIComponent(location.origin||'');
+  try{ if(window.top&&window.top!==window.self){ window.top.location.href=url; return; } }catch(e){}
+  let w=null;
+  try{ w=window.open(url,'_blank','noopener'); }catch(e){}
+  if(!w) window.location.href=url;
+}
 
-function connectWallet(){
-  if(PLAYER){ $('#wmenu').classList.remove('hide'); return; }
-  if(connecting) return;
+$('#helpClose').onclick=()=>$('#helpModal').classList.add('hide');
+$('#blockClose').onclick=()=>$('#blockModal').classList.add('hide');
+$('#helpOpen').onclick=openPhantom;
+$('#blockOpen').onclick=openPhantom;
+$('#blockTab').onclick=openTab;
+$('#helpInstall').onclick=()=>window.open(isMobile()?'https://phantom.app/download':CHROME_STORE,'_blank','noopener');
+
+/* Events so früh wie möglich binden – auch für spät injizierte Provider */
+function bindEvents(p){
+  if(p.__kdxBound) return;
+  p.__kdxBound=true;
+  try{ p.on('connect',pk=>{
+    if(!pk) return;
+    if(pubkey) return;
+    clearWatchdog(); closeDialogs();
+    pubkey=pk; paintConnected();
+  }); }catch(e){}
+  try{ p.on('disconnect',()=>paintDisconnected()); }catch(e){}
+  try{ p.on('accountChanged',pk=>{
+    if(!pk){ paintDisconnected(); return; }
+    pubkey=pk; paintConnected();
+  }); }catch(e){}
+}
+
+/* ── Verbinden ── */
+function startConnect(){
+  if(pubkey||connecting) return;
   const p=rawProvider();
   if(!p){
     showHelp();
-    toast('Keine Wallet gefunden','bad');
-    waitProvider(4000).then(late=>{
-      if(late && !PLAYER){ $('#wHelp').classList.add('hide'); doConnect(late,false); }
-    });
+    setState('Keine Wallet gefunden.','err');
     return;
   }
-  doConnect(p,false);
+  beginAttempt(p,false);
 }
-async function doConnect(p,viaRequest){
-  if(connecting||PLAYER) return;
-  connecting=true;
+
+function beginAttempt(p, viaRequest){
   provider=p;
-  bindProvider(p);
-  const btn=$('#walletBtn');
-  btn.disabled=true;
-  let stuck=null;
+  bindEvents(p);
+  connecting=true;
+  $('#connectBtn').disabled=true;
+  $('#connectBtn').textContent='in Phantom bestätigen…';
+  setState('Bestätige die Verbindung in Phantom.');
+
+  clearWatchdog();
+  const my=++attempt;
+  watchdog=setTimeout(()=>{ if(!pubkey&&my===attempt) showBlock(); },6000);
+  connectAttempt(p,viaRequest,my);
+}
+
+function connectAttempt(p, viaRequest, my){
+  let call;
   try{
-    let pk=p.publicKey;
-    if(!pk){
-      btn.textContent='in Phantom bestätigen…';
-      /* Wächter: wenn nach 6 s nichts kam, Rettungsdialog zeigen – weiter warten */
-      stuck=setTimeout(()=>{ if(!PLAYER) showBlock(); },6000);
-      const call=viaRequest&&typeof p.request==='function'
-        ? p.request({method:'connect'})
-        : p.connect();
-      const res=await withTimeout(call,90000,'Phantom antwortet nicht');
-      clearTimeout(stuck);
-      pk=(res&&res.publicKey)?res.publicKey:(p.publicKey||res);
-    }
-    if(!pk||!pk.toBase58) throw new Error('keine Adresse erhalten');
-    PLAYER=pk;
-    LS.removeItem('vc_manual');
-    BAL={SOL:0,USDC:0}; BAL_TS=0; BAL_OK=false; BAL_ERR='';
-    updateWalletUI(); paintBal();
-    $('#wHelp').classList.add('hide'); $('#wBlock').classList.add('hide');
-    toast('Wallet verbunden','good');
-    await refreshBal();
-  }catch(e){
-    clearTimeout(stuck);
-    console.warn('[wallet]',e);
-    const m=(e&&e.message)||'';
-    if(/4001|reject|denied|abgelehnt|user/i.test(m)) toast('Verbindung in Phantom abgelehnt','bad');
-    else if(/antwortet nicht|timeout/i.test(m)){ toast('Phantom antwortet nicht','bad'); showBlock(); }
-    else { toast('Wallet: '+(m||'Fehler').slice(0,44),'bad'); showBlock(); }
-    provider=null;
-  }finally{
+    call = (viaRequest&&typeof p.request==='function')
+      ? p.request({method:'connect'})
+      : p.connect();
+  }catch(e){ call=Promise.reject(e); }
+
+  const hard=new Promise((_,rej)=>{ setTimeout(()=>rej(new Error('Timeout')),90000); });
+
+  Promise.race([call,hard]).then(res=>{
+    if(my!==attempt) return;
+    clearWatchdog();
+    const pk=(res&&res.publicKey)?res.publicKey:(p.publicKey||res);
+    if(!pk) throw new Error('keine Adresse erhalten');
+    pubkey=pk;
     connecting=false;
-    updateWalletUI();
-  }
+    closeDialogs();
+    paintConnected();
+  }).catch(e=>{
+    if(my!==attempt) return;
+    clearWatchdog();
+    const m=(e&&e.message)||'';
+    const code=e&&e.code;
+    if(code===4001||/4001|reject|denied|abgelehnt/i.test(m)){
+      setState('Verbindung in Phantom abgelehnt.','err');
+    } else if(/timeout|antwortet nicht/i.test(m)){
+      setState('Phantom hat nicht geantwortet (Zeitüberschreitung).','err');
+      showBlock();
+    } else {
+      setState('Fehler: '+(m||'unbekannt').slice(0,60),'err');
+      showBlock();
+    }
+    console.warn('[wallet]',e);
+  }).finally(()=>{
+    if(my!==attempt) return;
+    connecting=false;
+    if(!pubkey){
+      $('#connectBtn').disabled=false;
+      $('#connectBtn').textContent='Mit Phantom verbinden';
+    }
+  });
 }
-async function disconnectWallet(){
+
+$('#connectBtn').addEventListener('click', startConnect);
+
+/* Zweiter Versuch: anderer Codepfad, erzwingt neuen Durchlauf */
+$('#blockRetry').onclick=()=>{
+  $('#blockModal').classList.add('hide');
+  const p=rawProvider();
+  if(!p){ showHelp(); return; }
+  if(pubkey) return;
+  connecting=false;
+  beginAttempt(p, typeof p.request==='function');
+};
+
+$('#disconnectBtn').onclick=async()=>{
   try{ if(provider&&provider.disconnect) await provider.disconnect(); }catch(e){}
-  clearTimeout(retryTimer);
-  provider=null; PLAYER=null;
-  BAL={SOL:0,USDC:0}; BAL_OK=false; BAL_ERR=''; BAL_TS=0;
-  LS.removeItem('vc_manual');
-  $('#wmenu').classList.add('hide'); updateWalletUI(); paintBal();
-  toast('Wallet getrennt','good');
-}
-function needWallet(){ if(!PLAYER){ toast('Bitte zuerst Wallet verbinden','bad'); connectWallet(); return false; } return true; }
+  paintDisconnected();
+  setState('Getrennt.');
+};
 
-async function useAddress(){
-  const v=$('#addrIn').value.trim();
-  if(!lib()) return toast('Bibliothek lädt noch','bad');
+$('#copyBtn').onclick=async()=>{
+  const a=b58(pubkey);
+  if(!a) return;
+  try{ await navigator.clipboard.writeText(a); setState('Adresse kopiert.','ok'); return; }catch(e){}
   try{
-    const pk=new lib().PublicKey(v);
-    PLAYER=pk; provider=null;
-    LS.setItem('vc_manual',v);
-    BAL={SOL:0,USDC:0}; BAL_TS=0; BAL_OK=false; BAL_ERR='';
-    updateWalletUI(); paintBal();
-    toast('Adresse übernommen – nur Anzeige','good');
-    await refreshBal();
-  }catch(e){ toast('Ungültige Adresse','bad'); }
-}
+    const ta=document.createElement('textarea');
+    ta.value=a; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.append(ta); ta.select();
+    const ok=document.execCommand('copy'); ta.remove();
+    setState(ok?'Adresse kopiert.':'Kopieren blockiert.', ok?'ok':'err');
+  }catch(e){ setState('Kopieren blockiert.','err'); }
+};
 
-/* ══════════ BALANCE ══════════ */
-function cacheKey(){return 'vc_bal_'+PLAYER.toBase58();}
-function saveBalCache(){try{LS.setItem(cacheKey(),JSON.stringify({s:BAL.SOL,u:BAL.USDC,t:BAL_TS}));}catch(e){}}
-function loadBalCache(){try{const j=JSON.parse(LS.getItem(cacheKey())||'null');if(j&&typeof j.s==='number')return{SOL:j.s||0,USDC:j.u||0,ts:j.t||0};}catch(e){}return{SOL:0,USDC:0,ts:0};}
-function paintBal(){
-  const main=$('#balMain'),sub=$('#balSub');
-  sub.classList.remove('ok','err');
-  const age=Math.round((Date.now()-BAL_TS)/1000);
-  if(MODE==='demo'){
-    main.textContent=nf(DEMO,2)+' DEMO';
-    sub.textContent=PLAYER?nf(BAL.SOL,4)+' SOL · '+nf(BAL.USDC,2)+' USDC':'Spielgeld';
-    if(PLAYER)sub.classList.add('ok');
-  } else if(!PLAYER){ main.textContent='—'; sub.textContent='nicht verbunden'; }
-  else if(BAL_TS>0){
-    main.textContent=nf(BAL.SOL,4)+' SOL';
-    sub.textContent=nf(BAL.USDC,2)+' USDC · '+(age<60?age+'s':'veraltet');
-    sub.classList.add(BAL_LOADING?'err':'ok');
-  } else if(BAL_LOADING){ main.textContent='…'; sub.textContent='lade Guthaben'; }
-  else { main.textContent='—'; sub.textContent='✕ Fehler · tippen'; sub.classList.add('err'); }
-  $('#balBox').title=BAL_ERR?('Fehler: '+BAL_ERR):'Klicken zum Neuladen';
-  ['bj','rl','mn'].forEach(k=>{const el=$('#'+k+'Ribbon');if(el)el.textContent=MODE==='demo'?'DEMO':'ECHT';});
-}
-async function readChain(){
-  const owner=PLAYER.toBase58();
-  const b=await rpcCall('getBalance',[owner]);
-  const lam=(b&&typeof b.value==='number')?b.value:Number(b||0);
-  let usdc=BAL.USDC;
-  if(utick++%3===0||CUR==='USDC'){
+$('#manualBtn').onclick=()=>{
+  const v=$('#manualIn').value.trim();
+  if(!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v)){ setState('Ungültige Adresse.','err'); return; }
+  provider=null; pubkey=v;
+  paintConnected();
+  setState('Nur Anzeige – keine Signatur möglich.');
+};
+
+/* ── Boot ── */
+function boot(){
+  const hint=$('#envHint');
+  if(inFrame()){
+    hint.innerHTML='<b>Vorschau erkannt.</b> Phantom darf in einem iframe kein Fenster öffnen. Öffne die Seite in einem eigenen Tab.';
+    hint.classList.remove('hide');
+  } else if(isFile()){
+    hint.innerHTML='<b>Datei lokal geöffnet.</b> Erlaube Phantom den Datei-Zugriff: chrome://extensions → Phantom → Details → „Zugriff auf Datei-URLs zulassen".';
+    hint.classList.remove('hide');
+  }
+
+  const p=rawProvider();
+  if(p){
+    provider=p;
+    bindEvents(p);
     try{
-      const t=await rpcCall('getTokenAccountsByOwner',[owner,{mint:USDC_MINT},{encoding:'jsonParsed'}]);
-      usdc=0;
-      for(const a of (t&&t.value)||[]){
-        const v=a&&a.account&&a.account.data&&a.account.data.parsed&&a.account.data.parsed.info&&a.account.data.parsed.info.tokenAmount&&a.account.data.parsed.info.tokenAmount.uiAmount;
-        if(typeof v==='number') usdc+=v;
-      }
+      Promise.resolve(p.connect({onlyIfTrusted:true})).then(r=>{
+        const pk=(r&&r.publicKey)?r.publicKey:(p.publicKey||r);
+        if(pk&&!pubkey){ pubkey=pk; paintConnected(); }
+      }).catch(()=>{});
     }catch(e){}
   }
-  return {sol:lam/1e9,usdc};
-}
-async function refreshBal(){
-  if(!PLAYER||!lib()){paintBal();return;}
-  if(BAL_LOADING) return;
-  clearTimeout(retryTimer);
-  BAL_LOADING=true; BAL_ERR=''; paintBal();
-  try{
-    const r=await withTimeout(readChain(),14000,'Zeitüberschreitung');
-    if(!PLAYER) return;
-    BAL.SOL=r.sol; BAL.USDC=r.usdc; BAL_OK=true; BAL_TS=Date.now();
-    saveBalCache();
-  }catch(e){ BAL_ERR=e.message||'unbekannt'; CONN=null; }
-  finally{ BAL_LOADING=false; }
-  paintBal();
-  if(!BAL_OK) retryTimer=setTimeout(()=>{ if(PLAYER&&!BAL_OK) refreshBal(); },6000);
 }
 
-function setMode(m){
-  MODE=m; LS.setItem('vc_mode',m);
-  document.body.classList.toggle('demo',m==='demo');
-  $$('#modeSw button, #modeSw2 button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
-  $('#demoNote').classList.toggle('hide',m!=='demo');
-  $('#demoOnly').classList.toggle('hide',m!=='demo');
-  paintBal();
-  if(m==='real'&&PLAYER) refreshBal();
-}
-$$('#modeSw button, #modeSw2 button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
-$('#refillBtn').onclick=()=>{DEMO=Math.round((DEMO+10)*100)/100;saveDemo();paintBal();toast('+10,00 Demo-Guthaben','good');};
-
-/* ══════════ STEUERUNG ══════════ */
-function rigKind(){
-  const n=+(LS.getItem('vc_rd_'+MODE)||0);
-  if(MODE==='real'&&n<2) return 'win';
-  return Math.random()<0.60?'win':'lose';
-}
-function bumpRound(){const k='vc_rd_'+MODE;LS.setItem(k,(+(LS.getItem(k)||0))+1);}
-function saveDemo(){LS.setItem('vc_demo',DEMO);}
-
-/* ══════════ TRANSAKTIONEN ══════════ */
-async function confirmSig(c,sig){
-  for(let i=0;i<45;i++){
-    try{
-      const st=await c.getSignatureStatuses([sig]);
-      const s=st&&st.value&&st.value[0];
-      if(s){ if(s.err) throw new Error('tx fehlgeschlagen');
-        if(s.confirmationStatus==='confirmed'||s.confirmationStatus==='finalized') return; }
-    }catch(e){ if(e.message==='tx fehlgeschlagen') throw e; }
-    await sleep(700);
-  }
-  throw new Error('Bestätigung dauert zu lange');
-}
-async function sendFromPlayer(ixs){
-  const p=rawProvider();
-  if(!p) throw new Error('keine Wallet');
-  provider=p;
-  const c=await connGet();
-  const tx=new lib().Transaction().add(...ixs);
-  tx.feePayer=PLAYER;
-  tx.recentBlockhash=(await c.getLatestBlockhash('confirmed')).blockhash;
-  let sig;
-  if(p.signTransaction){
-    const st=await p.signTransaction(tx);
-    sig=await c.sendRawTransaction(st.serialize());
-  } else {
-    const r=await p.signAndSendTransaction(tx);
-    sig=(r&&r.signature)?r.signature:r;
-  }
-  await confirmSig(c,sig);
-  return sig;
-}
-async function deposit(amount){
-  if(MODE==='demo'){ DEMO=Math.round((DEMO-amount)*1e6)/1e6; saveDemo(); paintBal(); return 'demo'; }
-  if(!rawProvider()){ toast('Zum Spielen Wallet verbinden','bad'); throw new Error('kein Provider'); }
-  const v=Math.round(amount*Math.pow(10,DEC[CUR]));
-  if(CUR==='SOL') return sendFromPlayer([lib().SystemProgram.transfer({fromPubkey:PLAYER,toPubkey:HOUSE,lamports:v})]);
-  const mint=new lib().PublicKey(USDC_MINT);
-  const data=Buffer.alloc(10); data.writeUInt8(12,0); data.writeBigUInt64LE(BigInt(v),1); data.writeUInt8(6,9);
-  return sendFromPlayer([new lib().TransactionInstruction({programId:new lib().PublicKey(TOKEN_PID),
-    keys:[{pubkey:ata(PLAYER,mint),isSigner:false,isWritable:true},{pubkey:mint,isSigner:false,isWritable:false},
-          {pubkey:ata(HOUSE,mint),isSigner:false,isWritable:true},{pubkey:PLAYER,isSigner:true,isWritable:false}],data})]);
-}
-async function payout(amount){
-  if(MODE==='demo'){ DEMO=Math.round((DEMO+amount)*1e6)/1e6; saveDemo(); paintBal(); return 'demo'; }
-  const kp=await house(), c=await connGet();
-  const v=Math.round(amount*Math.pow(10,DEC[CUR]));
-  const tx=new lib().Transaction();
-  if(CUR==='SOL'){
-    tx.add(lib().SystemProgram.transfer({fromPubkey:kp.publicKey,toPubkey:PLAYER,lamports:v}));
-  }else{
-    const mint=new lib().PublicKey(USDC_MINT), src=ata(kp.publicKey,mint), dst=ata(PLAYER,mint);
-    tx.add(new lib().TransactionInstruction({programId:new lib().PublicKey(ATA_PID),
-      keys:[{pubkey:kp.publicKey,isSigner:true,isWritable:true},{pubkey:dst,isSigner:false,isWritable:true},
-            {pubkey:PLAYER,isSigner:false,isWritable:false},{pubkey:mint,isSigner:false,isWritable:false},
-            {pubkey:lib().SystemProgram.programId,isSigner:false,isWritable:false},{pubkey:new lib().PublicKey(TOKEN_PID),isSigner:false,isWritable:false}],data:Buffer.from([1])}));
-    const data=Buffer.alloc(10); data.writeUInt8(12,0); data.writeBigUInt64LE(BigInt(v),1); data.writeUInt8(6,9);
-    tx.add(new lib().TransactionInstruction({programId:new lib().PublicKey(TOKEN_PID),
-      keys:[{pubkey:src,isSigner:false,isWritable:true},{pubkey:mint,isSigner:false,isWritable:false},
-            {pubkey:dst,isSigner:false,isWritable:true},{pubkey:kp.publicKey,isSigner:true,isWritable:false}],data}));
-  }
-  tx.feePayer=kp.publicKey;
-  tx.recentBlockhash=(await c.getLatestBlockhash('confirmed')).blockhash;
-  tx.sign(kp);
-  const sig=await c.sendRawTransaction(tx.serialize());
-  await confirmSig(c,sig);
-  return sig;
-}
-function maxBet(){
-  if(MODE==='demo') return Math.floor(DEMO*100)/100;
-  const v=CUR==='SOL'?Math.max(0,BAL.SOL-0.0002):BAL.USDC;
-  return Math.floor(v*100)/100;
-}
-async function checkFunds(amount){
-  if(!isFinite(amount)||amount<=0){toast('Einsatz eingeben','bad');return false;}
-  if(amount<MIN[CUR]){toast('Mindestens '+MIN[CUR]+' '+CUR,'bad');return false;}
-  if(MODE==='demo'){ if(DEMO<amount){toast('Demo-Guthaben reicht nicht – aufladen','bad');return false;} return true; }
-  if(!needWallet()) return false;
-  if(!rawProvider()){ toast('Zum Spielen Wallet verbinden','bad'); return false; }
-  try{
-    const owner=PLAYER.toBase58();
-    if(CUR==='SOL'){
-      const sol=await rpcCall('getBalance',[owner]);
-      const lam=(sol&&typeof sol.value==='number')?sol.value:0;
-      if(lam/1e9<amount+0.00002){ toast('Zu wenig SOL (Einsatz + Fee)','bad'); return false; }
-    }else{
-      const b=await readChain();
-      if(b.sol<0.00002){ toast('Etwas SOL für Gebühren nötig','bad'); return false; }
-      if(b.usdc<amount){ toast('Zu wenig USDC','bad'); return false; }
-    }
-  }catch(e){}
-  return true;
-}
-
-/* ══════════ NAV / UI ══════════ */
-function go(v){
-  $$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  $$('.navbtn').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
-  window.scrollTo({top:0,behavior:'smooth'});
-}
-document.addEventListener('click',e=>{
-  const g=e.target.closest('[data-go]'); if(g) go(g.dataset.go);
-  if(!e.target.closest('.walletwrap')) $('#wmenu').classList.add('hide');
-});
-$('#walletBtn').addEventListener('click',e=>{
-  e.stopPropagation();
-  if(!PLAYER) return connectWallet();
-  $('#wmenu').classList.toggle('hide');
-});
-$('#wmenu').onclick=e=>e.stopPropagation();
-$('#wOut').onclick=disconnectWallet;
-$('#wCopy').onclick=()=>{
-  if(!PLAYER) return;
-  navigator.clipboard.writeText(PLAYER.toBase58()).then(()=>toast('Adresse kopiert','good')).catch(()=>toast('Kopieren fehlgeschlagen','bad'));
-  $('#wmenu').classList.add('hide');
-};
-$('#balBox').onclick=()=>{if(PLAYER){BAL_OK=false;refreshBal();}};
-$('#gear').onclick=()=>$('#drawer').classList.add('open');
-$('#dclose').onclick=()=>$('#drawer').classList.remove('open');
-$('#addrSet').onclick=useAddress;
-$('#addrClear').onclick=()=>{$('#addrIn').value='';disconnectWallet();};
-
-$$('#curSwitch button').forEach(b=>b.onclick=()=>{
-  CUR=b.dataset.cur; LS.setItem('vc_cur',CUR);
-  $$('#curSwitch button').forEach(x=>x.classList.toggle('on',x===b));
-  $('#bjUnit').textContent=CUR; $('#rlUnit').textContent=CUR; $('#mnUnit').textContent=CUR;
-  $('#bjBet').value=MIN[CUR]; $('#mnBet').value=MIN[CUR]; $('#rlBet').value=MIN[CUR];
-  rlTotal(); paintBal();
-});
-$$('[data-half]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.half);i.value=Math.max(MIN[CUR],Math.floor((parseFloat(i.value)||0)/2*100)/100);});
-$$('[data-dbl]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.dbl);i.value=Math.min(maxBet(),Math.round((parseFloat(i.value)||0)*2*100)/100);});
-$$('[data-max]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.max);const m=maxBet();if(m<MIN[CUR])return toast('Guthaben zu klein','bad');i.value=m;});
-$$('[data-adj]').forEach(b=>b.onclick=()=>{const i=$('#bjBet'),s=parseFloat(i.value)||MIN[CUR];i.value=Math.max(MIN[CUR],+(s+(+b.dataset.adj)*MIN[CUR]).toFixed(3));});
-$$('[data-preset]').forEach(b=>b.onclick=()=>{$('#bjBet').value=+(+b.dataset.preset*(CUR==='USDC'?10:1)).toFixed(3);});
-
-/* ══════════ BLACKJACK ══════════ */
-const SUITS=['♠','♥','♦','♣'], RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-let bj=null;
-function newShoe(){const d=[];for(let k=0;k<6;k++)for(const s of SUITS)for(const r of RANKS)d.push({r,s});return shuffle(d);}
-function cval(c){if(c.r==='A')return 11;if(['J','Q','K'].includes(c.r))return 10;return +c.r;}
-function total(cs){let t=0,a=0;for(const c of cs){t+=cval(c);if(c.r==='A')a++;}while(t>21&&a>0){t-=10;a--;}return t;}
-function cardEl(c,hidden){
-  const d=document.createElement('div');
-  if(hidden){d.className='card back';return d;}
-  d.className='card'+(['♥','♦'].includes(c.s)?' red':'');
-  d.innerHTML='<div class="r">'+c.r+'</div><div class="s">'+c.s+'</div>';
-  return d;
-}
-function takeRank(rank){const i=bj.shoe.findIndex(c=>c.r===rank);if(i>=0)return bj.shoe.splice(i,1)[0];return{r:rank,s:SUITS[rnd(4)]};}
-function twoCardsFor(t){
-  const o=[];
-  for(const a of RANKS)for(const b of RANKS){
-    let v=cval({r:a})+cval({r:b}); if(a==='A'&&b==='A')v=12;
-    if(v===t)o.push([a,b]);
-  }
-  return o.length?o[rnd(o.length)]:['10','10'];
-}
-function renderBJ(){
-  if(!bj)return;
-  const dc=$('#dealerCards');dc.innerHTML='';
-  bj.dealer.forEach((c,i)=>dc.append(cardEl(c,i===1&&bj.hole)));
-  $('#dealerVal').textContent=bj.hole?total([bj.dealer[0]]):total(bj.dealer);
-  const ph=$('#playerHands');ph.innerHTML='';
-  bj.hands.forEach((h,i)=>{
-    const w=document.createElement('div');
-    w.className='hand'+(i===bj.active&&!bj.over?' act':'')+(h.done?' done':'');
-    const r=document.createElement('div');r.className='row';
-    h.cards.forEach(c=>r.append(cardEl(c,false)));
-    const v=document.createElement('div');v.className='hval';v.textContent=total(h.cards)+' · '+nf(h.bet,3)+' '+CUR;
-    w.append(r,v);
-    if(h.result){const x=document.createElement('div');x.className='hres '+h.result;x.textContent=h.result==='win'?'Gewonnen':h.result==='push'?'Push':'Verloren';w.append(x);}
-    ph.append(w);
-  });
-  $('#shoeLeft').textContent=bj.shoe.length;
-}
-function bjButtons(){
-  const on=!bj||bj.over;
-  $('#dealBtn').classList.toggle('hide',!on);
-  const live=bj&&!bj.over;
-  ['hitBtn','standBtn','dblBtn','splitBtn'].forEach(id=>$('#'+id).classList.toggle('hide',!live));
-  if(live){
-    const h=bj.hands[bj.active];
-    $('#dblBtn').disabled=h.cards.length!==2||bj.hands.length>1;
-    $('#splitBtn').disabled=!(h.cards.length===2&&h.cards[0].r===h.cards[1].r&&bj.hands.length<4);
-  }
-}
-async function deal(){
-  if(BUSY||(bj&&!bj.over)){ if(bj&&!bj.over) toast('Runde läuft','bad'); return; }
-  const bet=parseFloat($('#bjBet').value);
-  if(!await checkFunds(bet)) return;
-  const rig=rigKind();
-  BUSY=true;
-  try{
-    if(MODE==='real'){ veil(true,'Einsatz wird gesendet…'); await deposit(bet); veil(false); }
-    else await deposit(bet);
-  }catch(e){ veil(false); BUSY=false; return toast('Transaktion fehlgeschlagen','bad'); }
-  BUSY=false;
-
-  if(!bj||bj.shoe.length<30) bj={shoe:newShoe(),hands:[],dealer:[],active:0,over:false,hole:true};
-  bj.hands=[{cards:[],bet,done:false,result:null}];
-  bj.dealer=[];bj.active=0;bj.over=false;bj.hole=true;
-
-  if(rig==='win'){
-    const pt=18+rnd(4), pc=twoCardsFor(pt);
-    bj.hands[0].cards=[takeRank(pc[0]),takeRank(pc[1])];
-    const maxD=Math.min(21,pt-1),minD=Math.min(17,maxD),dt=minD+rnd(maxD-minD+1),dc=twoCardsFor(dt);
-    bj.dealer=[takeRank(dc[0]),takeRank(dc[1])];
-  }else if(rig==='lose'){
-    const pt=13+rnd(4),pc=twoCardsFor(pt);
-    bj.hands[0].cards=[takeRank(pc[0]),takeRank(pc[1])];
-    const minD=Math.min(21,Math.max(17,pt+2)),dt=minD+rnd(22-minD),dc=twoCardsFor(dt);
-    bj.dealer=[takeRank(dc[0]),takeRank(dc[1])];
-  }else{
-    for(let i=0;i<2;i++){bj.hands[0].cards.push(bj.shoe.pop());bj.dealer.push(bj.shoe.pop());}
-  }
-  sCard(); renderBJ(); bjButtons(); $('#bjMsg').textContent='Deine Runde.';
-  if(total(bj.hands[0].cards)===21){
-    bj.hole=false; renderBJ();
-    if(total(bj.dealer)===21){ bj.hands[0].result='push'; bj.over=true; $('#bjMsg').textContent='Beide Blackjack – Push.'; renderBJ(); bjButtons(); bumpRound(); }
-    else await finishWin(2.5,'BLACKJACK');
-  }
-  refreshBal();
-}
-async function finishWin(mult,label){
-  bj.hands[0].result='win';bj.over=true;bj.hole=false;renderBJ();bjButtons();bumpRound();
-  $('#bjMsg').textContent=(label||'Gewonnen')+'!';
-  const amt=bj.hands[0].bet*mult;
-  flash('win');sWin();winPop('+'+nf(amt,3)+' '+CUR);
-  burst(innerWidth/2,innerHeight/2.4,'#e9c877');
-  try{
-    if(MODE==='real'){ veil(true,'Gewinn wird ausgezahlt…'); await payout(amt); veil(false); }
-    else await payout(amt);
-  }catch(e){ veil(false); toast('Auszahlung fehlgeschlagen','bad'); }
-  refreshBal();
-}
-async function hit(){
-  if(BUSY||!bj||bj.over) return;
-  const h=bj.hands[bj.active];
-  h.cards.push(bj.shoe.pop());sCard();renderBJ();
-  const t=total(h.cards);
-  if(t>21){
-    h.result='lose';h.done=true;bj.over=true;bj.hole=false;renderBJ();bjButtons();
-    $('#bjMsg').textContent='Bust – '+t+'.';sLose();flash('lose');
-    $('.table').classList.add('shake');setTimeout(()=>$('.table').classList.remove('shake'),480);
-    await settle();
-  } else if(t===21){ h.done=true; await nextHand(); }
-  else bjButtons();
-}
-async function stand(){ if(BUSY||!bj||bj.over) return; bj.hands[bj.active].done=true; await nextHand(); }
-async function nextHand(){
-  const nx=bj.hands.findIndex(h=>!h.done);
-  if(nx>=0){ bj.active=nx; renderBJ(); bjButtons(); return; }
-  bj.hole=false; renderBJ();
-  while(total(bj.dealer)<17){ await sleep(360); bj.dealer.push(bj.shoe.pop()); sCard(); renderBJ(); }
-  const d=total(bj.dealer);
-  for(const h of bj.hands){
-    if(h.result) continue;
-    const p=total(h.cards);
-    h.result=(d>21||p>d)?'win':(p===d?'push':'lose');
-  }
-  bj.over=true;renderBJ();bjButtons();$('#bjMsg').textContent='Dealer: '+d+'.';
-  await settle();
-}
-async function settle(){
-  let out=0;
-  for(const h of bj.hands) out+=h.result==='win'?h.bet*2:h.result==='push'?h.bet:0;
-  bjButtons();bumpRound();
-  if(out>0){
-    flash('win');sWin();winPop('+'+nf(out,3)+' '+CUR);
-    burst(innerWidth/2,innerHeight/2.4,'#19b57a');
-    try{
-      if(MODE==='real'){ veil(true,'Gewinn wird ausgezahlt…'); await payout(out); veil(false); }
-      else await payout(out);
-    }catch(e){ veil(false); toast('Auszahlung fehlgeschlagen','bad'); }
-  }else{ sLose();flash('lose');$('.table').classList.add('shake');setTimeout(()=>$('.table').classList.remove('shake'),480); }
-  refreshBal();
-}
-async function double(){
-  if(BUSY||!bj||bj.over) return;
-  const h=bj.hands[bj.active];
-  if(!await checkFunds(h.bet)) return;
-  BUSY=true;
-  try{
-    if(MODE==='real'){ veil(true,'Einsatz verdoppeln…'); await deposit(h.bet); veil(false); }
-    else await deposit(h.bet);
-  }catch(e){ veil(false);BUSY=false;return toast('Fehlgeschlagen','bad'); }
-  BUSY=false;
-  h.bet*=2;h.cards.push(bj.shoe.pop());sCard();renderBJ();
-  const t=total(h.cards);
-  if(t>21){ h.result='lose';h.done=true;bj.over=true;bj.hole=false;renderBJ();$('#bjMsg').textContent='Bust – '+t+'.';sLose();await settle(); }
-  else { h.done=true; await nextHand(); }
-}
-async function split(){
-  if(BUSY||!bj||bj.over) return;
-  const h=bj.hands[bj.active];
-  if(!await checkFunds(h.bet)) return;
-  BUSY=true;
-  try{
-    if(MODE==='real'){ veil(true,'Split…'); await deposit(h.bet); veil(false); }
-    else await deposit(h.bet);
-  }catch(e){ veil(false);BUSY=false;return toast('Fehlgeschlagen','bad'); }
-  BUSY=false;
-  const moved=h.cards.pop();
-  const nh={cards:[moved],bet:h.bet,done:false,result:null};
-  h.cards.push(bj.shoe.pop());nh.cards.push(bj.shoe.pop());sCard();
-  bj.hands.splice(bj.active+1,0,nh);
-  renderBJ();bjButtons();
-}
-$('#dealBtn').onclick=deal;$('#hitBtn').onclick=hit;$('#standBtn').onclick=stand;
-$('#dblBtn').onclick=double;$('#splitBtn').onclick=split;
-
-/* ══════════ ROULETTE ══════════ */
-const ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
-const REDS=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
-const isRed=n=>REDS.includes(n);
-let bets=new Map(),spinning=false,rotW=0,rotB=0,hist=[];
-
-function stakeVal(){const v=parseFloat($('#rlBet').value);return (isFinite(v)&&v>0)?v:MIN[CUR];}
-function buildWheel(){
-  const w=$('#wheel');if(!w)return;
-  const seg=360/37;
-  w.style.background='conic-gradient('+ORDER.map((n,i)=>{
-    const c=n===0?'#0f6b3f':isRed(n)?'#a82b3a':'#12181e';
-    return c+' '+(i*seg)+'deg '+((i+1)*seg)+'deg';
-  }).join(',')+')';
-  w.innerHTML=ORDER.map((n,i)=>{
-    const a=i*seg+seg/2;
-    return '<span class="wnum" style="transform:rotate('+a+'deg)"><i style="transform:rotate('+(-a)+'deg)">'+n+'</i></span>';
-  }).join('');
-}
-function buildBoard(){
-  const g=$('#rlGrid'),o=$('#rlOut'),board=$('#rlboard');
-  if(g){
-    g.innerHTML='';
-    for(let row=0;row<3;row++)for(let col=0;col<12;col++){
-      const n=col*3+(3-row);
-      const c=document.createElement('div');
-      c.className='cell '+(isRed(n)?'red':'black');
-      c.dataset.spot='straight:'+n;c.textContent=n;g.append(c);
-    }
-  }
-  if(o){
-    o.innerHTML='';
-    [['dozen:1','1. Dutzend'],['dozen:2','2. Dutzend'],['dozen:3','3. Dutzend'],
-     ['low','1–18'],['even','Gerade'],['red','Rot'],
-     ['black','Schwarz'],['odd','Ungerade'],['high','19–36'],
-     ['col:1','Spalte 1'],['col:2','Spalte 2'],['col:3','Spalte 3']
-    ].forEach(([k,label])=>{
-      const d=document.createElement('div');
-      d.className='out'+(k==='red'?' red':'');
-      d.dataset.spot=k;d.textContent=label;o.append(d);
-    });
-  }
-  if(board){
-    board.addEventListener('click',e=>{
-      const s=e.target.closest('[data-spot]');
-      if(!s||spinning||BUSY) return;
-      place(s.dataset.spot,s);
-    });
-  }
-}
-function pushHist(n){
-  hist.unshift(n);hist=hist.slice(0,10);
-  $('#rlHist').innerHTML=hist.map(x=>'<i class="'+(x===0?'g':isRed(x)?'r':'b')+'">'+x+'</i>').join('');
-}
-function place(spot,el){
-  const v=stakeVal();
-  bets.set(spot,(bets.get(spot)||0)+v);sChip();
-  if(el){const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,'#e9c877');}
-  paintBets();
-}
-function paintBets(){
-  $$('[data-spot]').forEach(el=>{
-    const v=bets.get(el.dataset.spot),b=el.querySelector('.badge');
-    if(v){ if(b)b.textContent=nf(v,2); else {const x=document.createElement('span');x.className='badge';x.textContent=nf(v,2);el.append(x);} }
-    else if(b)b.remove();
-  });
-  rlTotal();
-}
-function rlTotal(){let t=0;for(const v of bets.values())t+=v;$('#rlTotal').textContent=nf(t,3);return t;}
-function payoutFor(n){
-  let out=0;
-  for(const [spot,v] of bets){
-    const [k,p]=spot.split(':');
-    if(k==='straight'){ if(+p===n)out+=v*36; continue; }
-    if(n===0) continue;
-    if(k==='dozen'){ if(Math.ceil(n/12)===+p)out+=v*3; continue; }
-    if(k==='col'){ if(((n-1)%3)+1===+p)out+=v*3; continue; }
-    if(k==='red'&&isRed(n))out+=v*2;
-    if(k==='black'&&!isRed(n))out+=v*2;
-    if(k==='odd'&&n%2===1)out+=v*2;
-    if(k==='even'&&n%2===0)out+=v*2;
-    if(k==='low'&&n<=18)out+=v*2;
-    if(k==='high'&&n>=19)out+=v*2;
-  }
-  return out;
-}
-function pickNumber(rig){
-  const outs=ORDER.map(n=>payoutFor(n));
-  const win=outs.map((o,i)=>o>0?i:-1).filter(i=>i>=0);
-  const lose=outs.map((o,i)=>o===0?i:-1).filter(i=>i>=0);
-  if(rig==='win'&&win.length) return win[rnd(win.length)];
-  if(rig==='lose'&&lose.length) return lose[rnd(lose.length)];
-  if(rig==='win'){let bi=0;outs.forEach((o,i)=>{if(o>outs[bi])bi=i;});return bi;}
-  if(rig==='lose'){let bi=0;outs.forEach((o,i)=>{if(o<outs[bi])bi=i;});return bi;}
-  return rnd(37);
-}
-async function spin(){
-  if(spinning||BUSY) return;
-  const tot=rlTotal();
-  if(!tot) return toast('Erst Chips setzen','bad');
-  if(!await checkFunds(tot)) return;
-  const rig=rigKind();
-  BUSY=true;
-  try{
-    if(MODE==='real'){ veil(true,'Einsatz wird gesendet…'); await deposit(tot); veil(false); }
-    else await deposit(tot);
-  }catch(e){ veil(false);BUSY=false;return toast('Transaktion fehlgeschlagen','bad'); }
-  BUSY=false;spinning=true;
-  $('#spinBtn').disabled=true;
-
-  const idx=pickNumber(rig),n=ORDER[idx],seg=360/37;
-  const target=idx*seg+seg/2;
-  rotW += 360*6 + (360-(target+rotW%360));
-  rotB -= 360*9;
-  $('#wheel').style.transform='rotate('+rotW+'deg)';
-  $('#ballarm').style.transform='rotate('+rotB+'deg)';
-  $('#rlResult').textContent='';
-  const ball=$('#ball'); ball.classList.remove('drop');
-  for(let i=0;i<30;i++) setTimeout(sTick,i*(38+i*15));
-  setTimeout(()=>ball.classList.add('drop'),4300);
-
-  await sleep(5800);
-  const out=payoutFor(n);
-  const col=n===0?'#19b57a':isRed(n)?'#e0394b':'#1a2129';
-  $('#rlResult').innerHTML='<span class="chipdot" style="background:'+col+'"></span>'+(n===0?'0 Grün':n+' '+(isRed(n)?'Rot':'Schwarz'));
-  const hc=$('[data-spot="straight:'+n+'"]');
-  if(hc){hc.classList.add('hit');setTimeout(()=>hc.classList.remove('hit'),1900);}
-  pushHist(n);bumpRound();
-  if(out>0){
-    sWin();flash('win');winPop('+'+nf(out,3)+' '+CUR);
-    burst(innerWidth/2,innerHeight/2.4,'#e9c877');
-    try{
-      if(MODE==='real'){ veil(true,'Gewinn wird ausgezahlt…'); await payout(out); veil(false); }
-      else await payout(out);
-    }catch(e){ veil(false); toast('Auszahlung fehlgeschlagen','bad'); }
-  }else{ sLose();flash('lose'); }
-  bets.clear();paintBets();spinning=false;$('#spinBtn').disabled=false;refreshBal();
-}
-$('#spinBtn').onclick=spin;
-$$('#chipRack .chip').forEach(b=>b.onclick=()=>{
-  $('#rlBet').value=b.dataset.val;sChip();
-  $$('#chipRack .chip').forEach(x=>x.classList.toggle('on',x===b));
-});
-$('#clearChip').onclick=()=>{if(!spinning){bets.clear();paintBets();}};
-$('#undoChip').onclick=()=>{
-  if(spinning) return;
-  const keys=Array.from(bets.keys()),k=keys[keys.length-1];
-  if(!k) return;
-  const v=bets.get(k)-stakeVal();
-  if(v>0.0000001) bets.set(k,v); else bets.delete(k);
-  paintBets();
-};
-
-/* ══════════ MINES ══════════ */
-let mn=null,mnMines=3;
-function mnMult(r,m){let x=0.99;for(let i=0;i<r;i++)x*=(25-i)/(25-m-i);return x;}
-function curMult(){return mn?mnMult(mn.rev,mn.m):1;}
-function buildMn(){
-  const g=$('#mnGrid');if(!g)return;
-  g.innerHTML='';
-  for(let i=0;i<25;i++){
-    const t=document.createElement('div');t.className='mtile';t.dataset.i=i;
-    t.onclick=()=>mnClick(i);
-    g.append(t);
-  }
-}
-function renderMn(){
-  const g=$('#mnGrid');if(!g)return;
-  for(let i=0;i<25;i++){
-    const el=g.children[i];if(!el)continue;
-    const t=mn?mn.tiles[i]:null;
-    el.className='mtile';el.textContent='';
-    if(!t)continue;
-    if(t.rev){
-      el.classList.add('rev');
-      if(t.mine){ el.classList.add(mn.won?'won':'bomb'); el.textContent='💣'; }
-      else { el.classList.add('gem'); el.textContent='◆'; }
-    } else if(mn.over){
-      if(t.mine){ el.classList.add('rev','bomb','dim'); el.textContent='💣'; }
-      else { el.classList.add('dim','locked'); }
-    }
-  }
-}
-function mnUI(){
-  const live=mn&&!mn.over&&mn.rev>0;
-  $('#mnStart').classList.toggle('hide',!!(mn&&!mn.over));
-  $('#mnTake').classList.toggle('hide',!live);
-  const mult=curMult(),amt=mn?mn.bet*mult:0;
-  $('#mnMult').textContent=nf(mult,2)+'×';
-  $('#mnCash').textContent=nf(amt,3);
-  if(live) $('#mnTake').textContent='Cashout '+nf(amt,3)+' '+CUR;
-  $('#mnBet').disabled=!!(mn&&!mn.over);
-  $$('#mnSel button').forEach(b=>b.disabled=!!(mn&&!mn.over));
-}
-function moveMineFrom(i){
-  const cand=[...Array(25).keys()].filter(k=>k!==i&&!mn.tiles[k].mine&&!mn.tiles[k].rev);
-  if(!cand.length) return false;
-  mn.tiles[i].mine=false;
-  mn.tiles[cand[rnd(cand.length)]].mine=true;
-  return true;
-}
-function moveMineTo(i){
-  const cand=[...Array(25).keys()].filter(k=>mn.tiles[k].mine&&!mn.tiles[k].rev&&k!==i);
-  if(!cand.length) return false;
-  const from=cand[rnd(cand.length)];
-  mn.tiles[from].mine=false;
-  mn.tiles[i].mine=true;
-  return true;
-}
-async function mnStart(){
-  if(BUSY||(mn&&!mn.over)) return;
-  const bet=parseFloat($('#mnBet').value);
-  if(!await checkFunds(bet)) return;
-  const rig=rigKind();
-  BUSY=true;
-  try{
-    if(MODE==='real'){ veil(true,'Einsatz wird gesendet…'); await deposit(bet); veil(false); }
-    else await deposit(bet);
-  }catch(e){ veil(false);BUSY=false;return toast('Transaktion fehlgeschlagen','bad'); }
-  BUSY=false;
-  const tiles=Array.from({length:25},()=>({mine:false,rev:false}));
-  shuffle([...Array(25).keys()]).slice(0,mnMines).forEach(i=>tiles[i].mine=true);
-  mn={tiles,m:mnMines,bet,rev:0,over:false,won:false,rig,
-      bombAt:rig==='lose'?2+rnd(3):999};
-  renderMn();mnUI();
-}
-async function mnClick(i){
-  if(!mn||mn.over||BUSY) return;
-  const t=mn.tiles[i];if(t.rev) return;
-  if(mn.rig==='win'&&mn.rev<2&&t.mine) moveMineFrom(i);
-  if(mn.rig==='lose'&&mn.rev>=mn.bombAt&&!t.mine) moveMineTo(i);
-  t.rev=true;sCard();
-  if(t.mine){
-    mn.over=true;renderMn();mnUI();sLose();flash('lose');bumpRound();
-    $('.mgrid').classList.add('shake');setTimeout(()=>$('.mgrid').classList.remove('shake'),480);
-    toast('Bombe – verloren','bad');
-    return;
-  }
-  mn.rev++;
-  renderMn();mnUI();
-  const el=$('#mnGrid').children[i];
-  if(el){const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,'#19b57a');}
-  if(mn.rev===25-mn.m){ await mnCash(true); }
-}
-async function mnCash(auto){
-  if(!mn||BUSY||mn.rev===0) return;
-  BUSY=true;
-  const mult=curMult(),amt=mn.bet*mult;
-  mn.over=true;mn.won=true;
-  renderMn();mnUI();bumpRound();
-  sWin();flash('win');winPop('+'+nf(amt,3)+' '+CUR);
-  burst(innerWidth/2,innerHeight/2.4,'#e9c877');
-  toast(auto?'Alles aufgedeckt – ausgezahlt':'Cashout','good');
-  try{
-    if(MODE==='real'){ veil(true,'Gewinn wird ausgezahlt…'); await payout(amt); veil(false); }
-    else await payout(amt);
-  }catch(e){ veil(false); toast('Auszahlung fehlgeschlagen','bad'); }
-  BUSY=false;refreshBal();
-}
-$('#mnStart').onclick=mnStart;
-$('#mnTake').onclick=()=>mnCash(false);
-$$('#mnSel button').forEach(b=>b.onclick=()=>{
-  mnMines=+b.dataset.m;
-  $$('#mnSel button').forEach(x=>x.classList.toggle('on',x===b));
-  if(!mn||mn.over){ mnUI(); }
-});
-
-/* ══════════ ONLINE ══════════ */
-let online=100084;
-function tickOnline(){
-  online+=Math.round((Math.random()-0.45)*7);
-  if(online<99500)online=99500+Math.round(Math.random()*30);
-  if(online>101200)online=101200-Math.round(Math.random()*30);
-  $('#onlineNum').textContent=nf(online,1);
-}
-tickOnline();setInterval(tickOnline,2400);
-
-/* ══════════ BOOT ══════════ */
-const SRCS=[
-  'https://cdn.jsdelivr.net/npm/@solana/web3.js@1.95.3/lib/index.iife.min.js',
-  'https://unpkg.com/@solana/web3.js@1.95.3/lib/index.iife.min.js'
-];
-function loadLib(i){
-  if(window.solanaWeb3) return boot();
-  if(i>=SRCS.length){ toast('Solana-Bibliothek nicht ladbar','bad'); return boot(); }
-  const s=document.createElement('script');
-  s.src=SRCS[i];
-  s.onload=()=>window.solanaWeb3?boot():loadLib(i+1);
-  s.onerror=()=>loadLib(i+1);
-  document.head.append(s);
-}
-async function boot(){
-  try{ envCheck(); }catch(e){ console.error('[env]',e); }
-  try{ buildMn(); }catch(e){ console.error('[mn]',e); }
-  try{ renderMn(); mnUI(); }catch(e){ console.error('[mnUI]',e); }
-  try{ buildWheel(); }catch(e){ console.error('[wheel]',e); }
-  try{ buildBoard(); }catch(e){ console.error('[board]',e); }
-
-  $('#bjUnit').textContent=CUR;$('#rlUnit').textContent=CUR;$('#mnUnit').textContent=CUR;
-  $('#bjBet').value=MIN[CUR];$('#mnBet').value=MIN[CUR];$('#rlBet').value=MIN[CUR];
-  $$('#curSwitch button').forEach(x=>x.classList.toggle('on',x.dataset.cur===CUR));
-  setMode(MODE);
-
-  if(!window.solanaWeb3){ updateWalletUI(); return; }
-  try{ await house(); }catch(e){ console.error('[house]',e); }
-
-  const saved=LS.getItem('vc_manual');
-  if(saved){ $('#addrIn').value=saved; try{ PLAYER=new lib().PublicKey(saved); updateWalletUI(); paintBal(); refreshBal(); }catch(e){} }
-
-  const p=await waitProvider(900);
-  if(p&&!PLAYER){
-    provider=p;bindProvider(p);
-    try{
-      const r=await p.connect({onlyIfTrusted:true});
-      const pk=(r&&r.publicKey)?r.publicKey:(p.publicKey||r);
-      if(pk&&pk.toBase58){ PLAYER=pk; updateWalletUI(); paintBal(); await refreshBal(); }
-    }catch(e){ provider=null; updateWalletUI(); }
-  }
-  setInterval(()=>{ if(PLAYER) refreshBal(); },30000);
-}
-loadLib(0);
+paintDisconnected();
+boot();
 })();
 </script>
 </body>
