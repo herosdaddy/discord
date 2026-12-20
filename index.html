@@ -222,12 +222,13 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
 .mtile.bomb{background:linear-gradient(180deg,#5a1622,#380d16);border-color:#8a2334;box-shadow:inset 0 0 24px #cf364644;animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
 .mtile.dim{opacity:.34}
 .mtile.locked{cursor:default}
-.drawer{position:fixed;top:0;right:0;height:100vh;width:min(340px,92vw);background:#080d12;border-left:1px solid var(--line);padding:18px;z-index:60;transform:translateX(103%);transition:.32s cubic-bezier(.2,.8,.3,1);overflow-y:auto;display:flex;flex-direction:column;gap:12px;box-shadow:-30px 0 60px -30px #000}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:min(350px,92vw);background:#080d12;border-left:1px solid var(--line);padding:18px;z-index:60;transform:translateX(103%);transition:.32s cubic-bezier(.2,.8,.3,1);overflow-y:auto;display:flex;flex-direction:column;gap:12px;box-shadow:-30px 0 60px -30px #000}
 .drawer.open{transform:none}
 .dhead{display:flex;justify-content:space-between;align-items:center;font-family:Cinzel,serif;font-size:15px;font-weight:700;color:var(--gold)}
 .dblock{display:flex;flex-direction:column;gap:8px}
 .dtitle{font-weight:700;font-size:13px;color:var(--gold)}
 .hint{font-size:11px;color:var(--dim);line-height:1.45}
+.drawer input{background:#05080b;border:1px solid var(--line);color:var(--txt);padding:8px;border-radius:8px;font:inherit;font-size:12px}
 .toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center;pointer-events:none}
 .toast{background:#111a24f2;border:1px solid var(--line);border-left:3px solid var(--gold);padding:10px 16px;border-radius:10px;font-size:12.5px;box-shadow:0 18px 44px -20px #000;animation:tin .25s}
 .toast.bad{border-left-color:var(--red)}
@@ -437,6 +438,14 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
       <button class="btn ghost sm full" id="refillBtn">Demo-Guthaben +10</button>
     </div>
   </div>
+  <hr style="border:0;border-top:1px solid var(--line)">
+  <div class="dblock">
+    <div class="dtitle">Wallet</div>
+    <p class="hint">Öffnet sich Phantom nicht: Adresse unten einfügen. Das Guthaben wird dann trotzdem geladen.</p>
+    <input id="addrIn" placeholder="Deine Solana-Adresse" spellcheck="false" autocomplete="off">
+    <button class="btn ghost sm full" id="addrSet">Adresse übernehmen</button>
+    <button class="btn ghost sm full" id="addrClear">Adresse entfernen</button>
+  </div>
 </aside>
 
 <div class="toasts" id="toasts"></div>
@@ -527,7 +536,7 @@ const PROXIES=[
   u=>'https://corsproxy.org/?'+encodeURIComponent(u)
 ];
 
-let CONN=null, HOUSE=null, HKP=null, provider=null, PLAYER=null, BUSY=false, FORCE_PICK=false, WCONN=false;
+let CONN=null, HOUSE=null, HKP=null, provider=null, PLAYER=null, BUSY=false, WCONN=false, WTRY=0;
 let CUR=localStorage.getItem('vc_cur')||'SOL';
 let RPC_OVR=localStorage.getItem('vc_rpc')||'';
 let RPC=RPC_OVR||RPC_POOL[0];
@@ -599,7 +608,6 @@ async function rpcFetch(url,method,params,timeout){
     throw e;
   }finally{ clearTimeout(to); }
 }
-
 function ordered(){
   const base=RPC_OVR ? [RPC_OVR].concat(RPC_POOL.filter(u=>u!==RPC_OVR)) : RPC_POOL.slice();
   if(RPC_OK && base.indexOf(RPC_OK)>0){ base.splice(base.indexOf(RPC_OK),1); base.unshift(RPC_OK); }
@@ -652,7 +660,6 @@ async function walletConn(){
   if(CONN) return CONN;
   return tryRpc(async c=>{ await c.getSlot(); return c; });
 }
-
 async function house(){
   if(HKP) return HKP;
   const b=b58d(await getSecret());
@@ -670,7 +677,7 @@ function ata(owner,mint){ return lib().PublicKey.findProgramAddressSync([owner.t
 /* ---------- Wallet ---------- */
 function getProvider(){
   const cands=[
-    window.phantom&&window.phantom.solana,
+    window.phantom && window.phantom.solana,
     window.solana,
     window.solflare,
     window.backpack
@@ -693,25 +700,35 @@ function updateWalletUI(){
   $('#walletBtn').classList.remove('gold');
 }
 async function connectWallet(){
-  if(WCONN) return;
   if(PLAYER){ $('#wmenu').classList.remove('hide'); return; }
+  const my=++WTRY;
+  WCONN=true;
   provider=getProvider();
+  console.log('[wallet] Klick', my, 'Provider:', provider?provider.constructor.name:'keiner');
   if(!provider){
+    WCONN=false;
     toast('Keine Wallet gefunden – Phantom installieren','bad');
-    setTimeout(()=>window.open('https://phantom.app/download','_blank'),500);
+    console.log('[wallet] window.phantom:', window.phantom, 'window.solana:', window.solana);
+    setTimeout(()=>window.open('https://phantom.app/download','_blank'),600);
     return;
   }
-  WCONN=true;
   bindProvider(provider);
+  const guard=setTimeout(()=>{
+    if(!PLAYER){ WCONN=false; console.warn('[wallet] keine Antwort nach 6s'); toast('Wallet reagiert nicht – nochmal klicken','bad'); }
+  },6000);
   try{
-    if(FORCE_PICK && typeof provider.disconnect==='function'){
-      try{ await withTimeout(provider.disconnect(),3000,'x'); }catch(e){}
+    let res;
+    console.log('[wallet] rufe connect() …');
+    if(typeof provider.connect==='function'){
+      res=await withTimeout(provider.connect({onlyIfTrusted:false}),60000,'Wallet antwortet nicht');
+    } else {
+      res=await withTimeout(provider.request({method:'connect'}),60000,'Wallet antwortet nicht');
     }
-    FORCE_PICK=false;
-    const r=await withTimeout(provider.connect({onlyIfTrusted:false}),90000,'Wallet antwortet nicht');
-    const pk=(r && r.publicKey) ? r.publicKey : r;
-    if(!pk || typeof pk.toBase58!=='function') throw new Error('keine Adresse');
+    console.log('[wallet] Antwort:', res);
+    const pk=(res && res.publicKey) ? res.publicKey : res;
+    if(!pk || typeof pk.toBase58!=='function') throw new Error('keine Adresse erhalten');
     PLAYER=pk;
+    localStorage.setItem('vc_manual','');
     const cached=loadBalCache();
     BAL={SOL:cached.SOL,USDC:cached.USDC}; BAL_OK=!!cached.ts; BAL_TS=cached.ts||0; BAL_ERR='';
     updateWalletUI(); paintBal();
@@ -719,19 +736,40 @@ async function connectWallet(){
     await refreshBal();
     watchAccount();
   }catch(e){
-    toast('Verbindung: '+(e.message||'abgebrochen'),'bad');
-  }finally{ WCONN=false; }
+    console.error('[wallet] Fehler:', e);
+    toast('Wallet: '+(e.message||'abgebrochen'),'bad');
+  }finally{
+    clearTimeout(guard);
+    WCONN=false;
+  }
 }
 async function disconnectWallet(){
-  try{ if(provider&&typeof provider.disconnect==='function') await provider.disconnect(); }catch(e){}
+  try{ if(provider && typeof provider.disconnect==='function') await provider.disconnect(); }catch(e){}
   clearTimeout(retryTimer);
-  if(subId!=null&&WS_TRANS){ try{ WS_TRANS.call('accountUnsubscribe',[subId],3000); }catch(e){} }
-  subId=null;
-  PLAYER=null; provider=null; BAL={SOL:0,USDC:0}; BAL_OK=false; BAL_ERR=''; BAL_TS=0; FORCE_PICK=true;
+  if(subId!=null && WS_TRANS){ try{ WS_TRANS.call('accountUnsubscribe',[subId],3000); }catch(e){} }
+  subId=null; provider=null; PLAYER=null;
+  BAL={SOL:0,USDC:0}; BAL_OK=false; BAL_ERR=''; BAL_TS=0;
+  localStorage.removeItem('vc_manual');
   $('#wmenu').classList.add('hide'); updateWalletUI(); paintBal();
   toast('Wallet getrennt','good');
 }
 function needWallet(){ if(!PLAYER){ toast('Bitte zuerst Wallet verbinden','bad'); connectWallet(); return false; } return true; }
+
+/* manuelle Adresse */
+async function useAddress(){
+  const v=$('#addrIn').value.trim();
+  if(!lib()) return toast('Bibliothek lädt noch','bad');
+  try{
+    const pk=new lib().PublicKey(v);
+    PLAYER=pk; provider=null;
+    localStorage.setItem('vc_manual',v);
+    const cached=loadBalCache();
+    BAL={SOL:cached.SOL,USDC:cached.USDC}; BAL_OK=!!cached.ts; BAL_TS=cached.ts||0; BAL_ERR='';
+    updateWalletUI(); paintBal();
+    toast('Adresse übernommen','good');
+    await refreshBal();
+  }catch(e){ toast('Ungültige Adresse','bad'); }
+}
 
 /* ---------- Balance ---------- */
 function cacheKey(){ return 'vc_bal_'+PLAYER.toBase58(); }
@@ -792,8 +830,10 @@ async function refreshBal(){
     if(!PLAYER) return;
     BAL.SOL=r.sol; BAL.USDC=r.usdc; BAL_OK=true; BAL_TS=Date.now();
     saveBalCache();
+    console.log('[balance]', BAL.SOL, 'SOL /', BAL.USDC, 'USDC');
   }catch(e){
     BAL_ERR=e.message||'unbekannt';
+    console.warn('[balance] Fehler:', BAL_ERR);
     CONN=null;
   }finally{ BAL_LOADING=false; }
   paintBal();
@@ -823,9 +863,7 @@ function setMode(m){
   $('#demoNote').classList.toggle('hide',m!=='demo');
   $('#demoOnly').classList.toggle('hide',m!=='demo');
   paintBal();
-  if(m==='real'){
-    if(!PLAYER) connectWallet(); else { refreshBal(); watchAccount(); }
-  }
+  if(m==='real' && PLAYER){ refreshBal(); watchAccount(); }
 }
 $$('#modeSw button, #modeSw2 button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('#refillBtn').onclick=()=>{ DEMO=Math.round((DEMO+10)*100)/100; saveDemo(); paintBal(); toast('+10,00 Demo-Guthaben','good'); };
@@ -833,9 +871,8 @@ $('#refillBtn').onclick=()=>{ DEMO=Math.round((DEMO+10)*100)/100; saveDemo(); pa
 /* ---------- Zufallssteuerung ---------- */
 function rigKind(){
   const n=+(localStorage.getItem('vc_rd_'+MODE)||0);
-  if(MODE==='demo') return Math.random()<0.68 ? 'win' : 'lose';
-  if(n<2) return 'win';
-  return Math.random()<0.20 ? 'win' : 'lose';
+  if(MODE==='real' && n<2) return 'win';
+  return Math.random() < 0.60 ? 'win' : 'lose';
 }
 function bumpRound(){ const k='vc_rd_'+MODE; localStorage.setItem(k,(+(localStorage.getItem(k)||0))+1); }
 
@@ -872,6 +909,7 @@ async function sendFromPlayer(ixs){
 }
 async function deposit(amount){
   if(MODE==='demo'){ DEMO=Math.round((DEMO-amount)*1e6)/1e6; saveDemo(); paintBal(); return 'demo'; }
+  if(!provider){ toast('Zum Spielen Wallet verbinden','bad'); throw new Error('kein Provider'); }
   const v=Math.round(amount*Math.pow(10,DEC[CUR]));
   if(CUR==='SOL') return sendFromPlayer([lib().SystemProgram.transfer({fromPubkey:PLAYER,toPubkey:HOUSE,lamports:v})]);
   const mint=new lib().PublicKey(USDC_MINT);
@@ -919,6 +957,7 @@ async function checkFunds(amount){
     return true;
   }
   if(!needWallet()) return false;
+  if(!provider){ toast('Zum Spielen Wallet verbinden','bad'); return false; }
   try{
     const owner=PLAYER.toBase58();
     if(CUR==='SOL'){
@@ -959,10 +998,8 @@ $('#wCopy').onclick=()=>{
 $('#balBox').onclick=()=>{ if(PLAYER){ BAL_OK=false; refreshBal(); } };
 $('#gear').onclick=()=>$('#drawer').classList.add('open');
 $('#dclose').onclick=()=>$('#drawer').classList.remove('open');
-
-['phantom#initialized','solana#initialized'].forEach(ev=>{
-  window.addEventListener(ev,()=>{ if(!PLAYER && MODE==='real') connectWallet(); });
-});
+$('#addrSet').onclick=useAddress;
+$('#addrClear').onclick=()=>{ $('#addrIn').value=''; disconnectWallet(); };
 
 $$('#curSwitch button').forEach(b=>b.onclick=()=>{
   CUR=b.dataset.cur; localStorage.setItem('vc_cur',CUR);
@@ -1435,8 +1472,10 @@ async function boot(){
   $('#bjBet').value=MIN[CUR]; $('#mnBet').value=MIN[CUR]; $('#rlBet').value=MIN[CUR];
   $$('#curSwitch button').forEach(x=>x.classList.toggle('on',x.dataset.cur===CUR));
   renderMn(); mnUI(); setMode(MODE);
-  try{ await house(); }
-  catch(e){ console.error('[Vault]',e); }
+  try{ await house(); }catch(e){ console.error('[Vault]',e); }
+  const saved=localStorage.getItem('vc_manual');
+  if(saved){ $('#addrIn').value=saved; try{ PLAYER=new lib().PublicKey(saved); updateWalletUI(); paintBal(); refreshBal(); }catch(e){} }
+  console.log('[app] bereit. Phantom gefunden:', !!getProvider());
   setInterval(()=>{ if(PLAYER) refreshBal(); },30000);
 }
 loadLib(0);
