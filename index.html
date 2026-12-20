@@ -173,6 +173,8 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
 .chip:hover{transform:translateY(-3px) scale(1.06);box-shadow:0 12px 22px -10px #000}
 .chip.on{outline:2px solid var(--gold);outline-offset:2px;transform:translateY(-4px);box-shadow:0 0 20px -4px var(--gold)}
 .chip.v1{background:#2f7d5b}.chip.v2{background:#b0364a}.chip.v3{background:#2b5fa8}.chip.v4{background:#8b5a1f}.chip.v5{background:#5d2f7d}
+.betrow{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}
+.betrow input{width:92px;background:#04120e;border:1px solid #1d5140;color:var(--gold);padding:8px;border-radius:9px;font:inherit;font-weight:800;text-align:center}
 .totline{font-size:13px;color:var(--dim)}
 .totline b{color:var(--gold);font-size:15px;font-variant-numeric:tabular-nums}
 .rlbtns{display:flex;gap:6px}
@@ -220,23 +222,12 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
 .mtile.bomb{background:linear-gradient(180deg,#5a1622,#380d16);border-color:#8a2334;box-shadow:inset 0 0 24px #cf364644;animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
 .mtile.dim{opacity:.34}
 .mtile.locked{cursor:default}
-.drawer{position:fixed;top:0;right:0;height:100vh;width:min(390px,94vw);background:#080d12;border-left:1px solid var(--line);padding:18px;z-index:60;transform:translateX(103%);transition:.32s cubic-bezier(.2,.8,.3,1);overflow-y:auto;display:flex;flex-direction:column;gap:10px;box-shadow:-30px 0 60px -30px #000}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:min(340px,92vw);background:#080d12;border-left:1px solid var(--line);padding:18px;z-index:60;transform:translateX(103%);transition:.32s cubic-bezier(.2,.8,.3,1);overflow-y:auto;display:flex;flex-direction:column;gap:12px;box-shadow:-30px 0 60px -30px #000}
 .drawer.open{transform:none}
 .dhead{display:flex;justify-content:space-between;align-items:center;font-family:Cinzel,serif;font-size:15px;font-weight:700;color:var(--gold)}
 .dblock{display:flex;flex-direction:column;gap:8px}
-.drawer label{font-size:11.5px;color:var(--dim);display:flex;flex-direction:column;gap:5px}
-.drawer input{background:#05080b;border:1px solid var(--line);color:var(--txt);padding:8px;border-radius:8px;font:inherit;font-size:12px}
-.addr{color:var(--gold);word-break:break-all;background:#05080b;border:1px solid var(--line);padding:8px;border-radius:8px}
-.drawer hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 .dtitle{font-weight:700;font-size:13px;color:var(--gold)}
 .hint{font-size:11px;color:var(--dim);line-height:1.45}
-.diag{background:#05080b;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:10px;color:var(--dim);white-space:pre-wrap;max-height:230px;overflow:auto;line-height:1.5}
-.rpcrow{display:flex;align-items:center;gap:7px;font-size:10.5px;padding:5px 7px;border-radius:7px;background:#05080b;border:1px solid var(--line);cursor:pointer;transition:.15s}
-.rpcrow:hover{border-color:#3a4a63}
-.rpcrow code{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
-.rpcrow .rs{font-weight:800;width:12px;text-align:center;color:var(--dim)}
-.rpcrow.ok{border-color:#1e7a58}.rpcrow.ok .rs{color:var(--green)}
-.rpcrow.bad{opacity:.6}.rpcrow.bad .rs{color:var(--red)}
 .toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:90;align-items:center;pointer-events:none}
 .toast{background:#111a24f2;border:1px solid var(--line);border-left:3px solid var(--gold);padding:10px 16px;border-radius:10px;font-size:12.5px;box-shadow:0 18px 44px -20px #000;animation:tin .25s}
 .toast.bad{border-left-color:var(--red)}
@@ -387,7 +378,14 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
           <button class="chip v4" data-val="0.5">0,5</button>
           <button class="chip v5" data-val="1">1</button>
         </div>
-        <div class="totline">Einsatz: <b id="rlTotal">0,00</b> <span id="rlUnit">SOL</span></div>
+        <div class="betrow">
+          <input id="rlBet" type="number" step="0.01" min="0.01" value="0.05">
+          <span class="unit" id="rlUnit">SOL</span>
+          <button class="btn ghost sm" data-half="rlBet">½</button>
+          <button class="btn ghost sm" data-dbl="rlBet">2×</button>
+          <button class="btn ghost sm" data-max="rlBet">Max</button>
+        </div>
+        <div class="totline">Gesetzt: <b id="rlTotal">0,00</b></div>
         <button class="btn gold full" id="spinBtn">Drehen</button>
       </div>
       <div class="rlboard" id="rlboard">
@@ -439,26 +437,6 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
       <button class="btn ghost sm full" id="refillBtn">Demo-Guthaben +10</button>
     </div>
   </div>
-  <hr>
-  <div class="dtitle">Guthaben</div>
-  <p class="hint" id="diagNow">noch keine Abfrage</p>
-  <button class="btn ghost sm full" id="balRetry">Guthaben neu laden</button>
-  <button class="btn ghost sm full" id="diagBtn">Transport-Diagnose</button>
-  <pre class="diag mono" id="diag"></pre>
-  <hr>
-  <div class="dtitle">Eigener RPC (empfohlen)</div>
-  <p class="hint">Die öffentlichen Endpunkte drosseln stark. Kostenlosen Key bei helius.dev oder quicknode.com holen und hier eintragen — dann läuft die Balance zuverlässig.</p>
-  <input id="rpcIn" placeholder="https://mainnet.helius-rpc.com/?api-key=…">
-  <button class="btn ghost sm" id="rpcSave">Speichern</button>
-  <button class="btn ghost sm" id="rpcClear">Zurücksetzen</button>
-  <hr>
-  <div class="dtitle">Öffentliche Endpunkte</div>
-  <div id="rpcList"></div>
-  <button class="btn ghost sm" id="rpcTest">Endpunkte testen</button>
-  <hr>
-  <label>Haus-Adresse (muss deiner Phantom-Adresse entsprechen)</label>
-  <div class="mono addr" id="houseAddr">wird abgeleitet…</div>
-  <button class="btn ghost sm" id="houseRetry">Erneut ableiten</button>
 </aside>
 
 <div class="toasts" id="toasts"></div>
@@ -530,7 +508,6 @@ const USDC_MINT='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const TOKEN_PID='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const ATA_PID='ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
 
-/* Reihenfolge bewusst: publicnode und drpc vor dem gedrosselten mainnet-beta */
 const RPC_POOL=[
   'https://solana-rpc.publicnode.com',
   'https://solana.drpc.org',
@@ -543,7 +520,6 @@ const WS_POOL=[
   'wss://solana-rpc.publicnode.com',
   'wss://solana.drpc.org'
 ];
-/* nur Proxies, die POST mit Preflight können */
 const PROXIES=[
   u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),
   u=>'https://test.cors.workers.dev/?'+u,
@@ -551,7 +527,7 @@ const PROXIES=[
   u=>'https://corsproxy.org/?'+encodeURIComponent(u)
 ];
 
-let CONN=null, HOUSE=null, HKP=null, provider=null, PLAYER=null, BUSY=false, FORCE_PICK=false, RPC_BUSY=false;
+let CONN=null, HOUSE=null, HKP=null, provider=null, PLAYER=null, BUSY=false, FORCE_PICK=false, WCONN=false;
 let CUR=localStorage.getItem('vc_cur')||'SOL';
 let RPC_OVR=localStorage.getItem('vc_rpc')||'';
 let RPC=RPC_OVR||RPC_POOL[0];
@@ -624,12 +600,10 @@ async function rpcFetch(url,method,params,timeout){
   }finally{ clearTimeout(to); }
 }
 
-/* Endpunkt-Merkung ist nur Vorliebe, nie Sperre */
 function ordered(){
   const base=RPC_OVR ? [RPC_OVR].concat(RPC_POOL.filter(u=>u!==RPC_OVR)) : RPC_POOL.slice();
-  const pref=RPC_OK&&base.indexOf(RPC_OK)>0?RPC_OK:null;
-  if(pref){ base.splice(base.indexOf(pref),1); base.unshift(pref); }
-  else if(!pref && base.length>1){ const k=rot++%base.length; base.push(base.shift()); }
+  if(RPC_OK && base.indexOf(RPC_OK)>0){ base.splice(base.indexOf(RPC_OK),1); base.unshift(RPC_OK); }
+  else if(base.length>1){ base.push(base.shift()); rot++; }
   return base;
 }
 async function httpChain(method,params,count){
@@ -657,12 +631,10 @@ async function proxyChain(method,params){
   }
   throw new Error(last);
 }
-
 async function rpcCall(method,params){
   if(navigator.onLine===false) throw new Error('offline');
-  try{
-    return await withTimeout(Promise.any([wsRace(method,params), httpChain(method,params,3)]),9000,'Zeitüberschreitung');
-  }catch(e){}
+  try{ return await withTimeout(Promise.any([wsRace(method,params), httpChain(method,params,3)]),9000,'Zeitüberschreitung'); }
+  catch(e){}
   return await withTimeout(proxyChain(method,params),9000,'Proxy-Timeout');
 }
 
@@ -696,7 +668,16 @@ async function house(){
 function ata(owner,mint){ return lib().PublicKey.findProgramAddressSync([owner.toBuffer(),new lib().PublicKey(TOKEN_PID).toBuffer(),mint.toBuffer()],new lib().PublicKey(ATA_PID))[0]; }
 
 /* ---------- Wallet ---------- */
-function getProvider(){ return (window.phantom&&window.phantom.solana)||window.solana||null; }
+function getProvider(){
+  const cands=[
+    window.phantom&&window.phantom.solana,
+    window.solana,
+    window.solflare,
+    window.backpack
+  ];
+  for(const p of cands){ if(p && typeof p.connect==='function') return p; }
+  return null;
+}
 function bindProvider(p){
   try{ p.on('accountChanged',pk=>{
     if(!pk){ disconnectWallet(); return; }
@@ -712,32 +693,45 @@ function updateWalletUI(){
   $('#walletBtn').classList.remove('gold');
 }
 async function connectWallet(){
+  if(WCONN) return;
+  if(PLAYER){ $('#wmenu').classList.remove('hide'); return; }
   provider=getProvider();
-  if(!provider){ toast('Phantom nicht gefunden – phantom.app','bad'); window.open('https://phantom.app','_blank'); return; }
+  if(!provider){
+    toast('Keine Wallet gefunden – Phantom installieren','bad');
+    setTimeout(()=>window.open('https://phantom.app/download','_blank'),500);
+    return;
+  }
+  WCONN=true;
   bindProvider(provider);
   try{
-    try{ if(FORCE_PICK && provider.disconnect) await provider.disconnect(); }catch(e){}
+    if(FORCE_PICK && typeof provider.disconnect==='function'){
+      try{ await withTimeout(provider.disconnect(),3000,'x'); }catch(e){}
+    }
     FORCE_PICK=false;
-    const r=await provider.connect({onlyIfTrusted:false});
-    PLAYER=r.publicKey;
+    const r=await withTimeout(provider.connect({onlyIfTrusted:false}),90000,'Wallet antwortet nicht');
+    const pk=(r && r.publicKey) ? r.publicKey : r;
+    if(!pk || typeof pk.toBase58!=='function') throw new Error('keine Adresse');
+    PLAYER=pk;
     const cached=loadBalCache();
     BAL={SOL:cached.SOL,USDC:cached.USDC}; BAL_OK=!!cached.ts; BAL_TS=cached.ts||0; BAL_ERR='';
     updateWalletUI(); paintBal();
     toast('Wallet verbunden','good');
     await refreshBal();
     watchAccount();
-  }catch(e){ toast('Verbindung abgebrochen','bad'); }
+  }catch(e){
+    toast('Verbindung: '+(e.message||'abgebrochen'),'bad');
+  }finally{ WCONN=false; }
 }
 async function disconnectWallet(){
-  try{ if(provider&&provider.disconnect) await provider.disconnect(); }catch(e){}
+  try{ if(provider&&typeof provider.disconnect==='function') await provider.disconnect(); }catch(e){}
   clearTimeout(retryTimer);
   if(subId!=null&&WS_TRANS){ try{ WS_TRANS.call('accountUnsubscribe',[subId],3000); }catch(e){} }
   subId=null;
   PLAYER=null; provider=null; BAL={SOL:0,USDC:0}; BAL_OK=false; BAL_ERR=''; BAL_TS=0; FORCE_PICK=true;
   $('#wmenu').classList.add('hide'); updateWalletUI(); paintBal();
-  toast('Wallet getrennt – zum Wechseln neu verbinden','good');
+  toast('Wallet getrennt','good');
 }
-function needWallet(){ if(!PLAYER){ toast('Bitte zuerst Phantom verbinden','bad'); connectWallet(); return false; } return true; }
+function needWallet(){ if(!PLAYER){ toast('Bitte zuerst Wallet verbinden','bad'); connectWallet(); return false; } return true; }
 
 /* ---------- Balance ---------- */
 function cacheKey(){ return 'vc_bal_'+PLAYER.toBase58(); }
@@ -747,7 +741,6 @@ function loadBalCache(){
     if(j && typeof j.s==='number') return {SOL:j.s||0,USDC:j.u||0,ts:j.t||0}; }catch(e){}
   return {SOL:0,USDC:0,ts:0};
 }
-
 function paintBal(){
   const main=$('#balMain'), sub=$('#balSub');
   sub.classList.remove('ok','err');
@@ -768,14 +761,8 @@ function paintBal(){
     main.textContent='—'; sub.textContent='✕ Fehler · tippen'; sub.classList.add('err');
   }
   $('#balBox').title = BAL_ERR ? ('Fehler: '+BAL_ERR) : 'Klicken zum Neuladen';
-  const dn=$('#diagNow');
-  if(dn) dn.textContent = !PLAYER ? 'keine Wallet verbunden'
-    : BAL_ERR ? 'Letzter Fehler: '+BAL_ERR
-    : BAL_TS>0 ? 'Zuletzt geladen: '+new Date(BAL_TS).toLocaleTimeString('de-DE')+(WS_OK?' · WS':'')
-    : 'noch keine erfolgreiche Abfrage';
   ['bj','rl','mn'].forEach(k=>{ const el=$('#'+k+'Ribbon'); if(el) el.textContent = MODE==='demo'?'DEMO':'ECHT'; });
 }
-
 async function readChain(){
   const owner=PLAYER.toBase58();
   const bal=await rpcCall('getBalance',[owner]);
@@ -794,7 +781,6 @@ async function readChain(){
   }
   return {sol:lam/1e9,usdc};
 }
-
 async function refreshBal(){
   if(!PLAYER||!lib()){ paintBal(); return; }
   if(BAL_LOADING) return;
@@ -809,13 +795,10 @@ async function refreshBal(){
   }catch(e){
     BAL_ERR=e.message||'unbekannt';
     CONN=null;
-  }finally{
-    BAL_LOADING=false;
-  }
+  }finally{ BAL_LOADING=false; }
   paintBal();
   if(!BAL_OK) retryTimer=setTimeout(()=>{ if(PLAYER&&!BAL_OK) refreshBal(); },6000);
 }
-
 async function watchAccount(){
   if(!PLAYER||!WS_OK) return;
   try{
@@ -847,10 +830,12 @@ function setMode(m){
 $$('#modeSw button, #modeSw2 button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('#refillBtn').onclick=()=>{ DEMO=Math.round((DEMO+10)*100)/100; saveDemo(); paintBal(); toast('+10,00 Demo-Guthaben','good'); };
 
+/* ---------- Zufallssteuerung ---------- */
 function rigKind(){
   const n=+(localStorage.getItem('vc_rd_'+MODE)||0);
+  if(MODE==='demo') return Math.random()<0.68 ? 'win' : 'lose';
   if(n<2) return 'win';
-  return Math.random()<0.85 ? 'lose' : 'win';
+  return Math.random()<0.20 ? 'win' : 'lose';
 }
 function bumpRound(){ const k='vc_rd_'+MODE; localStorage.setItem(k,(+(localStorage.getItem(k)||0))+1); }
 
@@ -945,7 +930,7 @@ async function checkFunds(amount){
       if(b.sol<0.00002){ toast('Etwas SOL für Gebühren nötig','bad'); return false; }
       if(b.usdc<amount){ toast('Zu wenig USDC','bad'); return false; }
     }
-  }catch(e){ /* im Zweifel durchlassen */ }
+  }catch(e){}
   return true;
 }
 
@@ -959,11 +944,11 @@ document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]'); if(g) go(g.dataset.go);
   if(!e.target.closest('.walletwrap')) $('#wmenu').classList.add('hide');
 });
-$('#walletBtn').onclick=e=>{
+$('#walletBtn').addEventListener('click',e=>{
   e.stopPropagation();
   if(!PLAYER) return connectWallet();
   $('#wmenu').classList.toggle('hide');
-};
+});
 $('#wmenu').onclick=e=>e.stopPropagation();
 $('#wOut').onclick=disconnectWallet;
 $('#wCopy').onclick=()=>{
@@ -972,79 +957,19 @@ $('#wCopy').onclick=()=>{
   $('#wmenu').classList.add('hide');
 };
 $('#balBox').onclick=()=>{ if(PLAYER){ BAL_OK=false; refreshBal(); } };
-$('#gear').onclick=()=>{ $('#drawer').classList.add('open'); renderRpcList(); };
+$('#gear').onclick=()=>$('#drawer').classList.add('open');
 $('#dclose').onclick=()=>$('#drawer').classList.remove('open');
-$('#balRetry').onclick=()=>{ if(PLAYER){ BAL_OK=false; refreshBal(); } else toast('Keine Wallet verbunden','bad'); };
-$('#houseRetry').onclick=async()=>{
-  HKP=null; HOUSE=null;
-  try{ await house(); $('#houseAddr').textContent=HOUSE.toBase58(); toast('Haus-Adresse geladen','good'); }
-  catch(e){ $('#houseAddr').textContent='Fehler'; toast('Ableitung fehlgeschlagen','bad'); }
-};
 
-$('#diagBtn').onclick=async()=>{
-  const out=$('#diag'); out.textContent='';
-  for(const url of WS_POOL){
-    let res; const t0=performance.now();
-    try{ const w=new WsRpc(url); await w.connect(); await w.call('getSlot',[],5000); w.close(); res='WS OK'; }
-    catch(e){ res='WS '+e.message; }
-    out.textContent += url.padEnd(44)+res+' · '+Math.round(performance.now()-t0)+'ms\n';
-  }
-  out.textContent += '\n';
-  for(const url of RPC_POOL){
-    let res; const t0=performance.now();
-    try{ await rpcFetch(url,'getSlot',[],5000); res='HTTP OK'; }
-    catch(e){ res=e.message; }
-    out.textContent += url.replace(/^https:\/\//,'').padEnd(44)+res+' · '+Math.round(performance.now()-t0)+'ms\n';
-  }
-  out.textContent += '\n';
-  for(const p of PROXIES){
-    let res;
-    try{ await rpcFetch(p(RPC_POOL[0]),'getSlot',[],9000); res='Proxy OK'; }
-    catch(e){ res='Proxy '+e.message; }
-    out.textContent += 'proxy'.padEnd(44)+res+'\n';
-  }
-  toast('Diagnose fertig','good');
-};
+['phantom#initialized','solana#initialized'].forEach(ev=>{
+  window.addEventListener(ev,()=>{ if(!PLAYER && MODE==='real') connectWallet(); });
+});
 
-function renderRpcList(){
-  const box=$('#rpcList'); box.innerHTML='';
-  RPC_POOL.forEach(url=>{
-    const row=document.createElement('div');
-    row.className='rpcrow'+(url===RPC_OK?' ok':'');
-    row.innerHTML='<span class="rs">'+(url===RPC_OK?'•':'')+'</span><code>'+url.replace(/^https:\/\//,'')+'</code>';
-    row.onclick=()=>{ RPC_OVR=url; localStorage.setItem('vc_rpc',url); RPC=url; RPC_OK=url; resetConn(); toast('bevorzugt','good'); renderRpcList(); if(PLAYER) refreshBal(); };
-    box.append(row);
-  });
-}
-$('#rpcTest').onclick=async()=>{
-  if(RPC_BUSY) return; RPC_BUSY=true;
-  const rows=$$('#rpcList .rpcrow');
-  for(let i=0;i<RPC_POOL.length;i++){
-    const row=rows[i], rs=row.querySelector('.rs');
-    row.classList.remove('ok','bad'); rs.textContent='…';
-    try{ await rpcFetch(RPC_POOL[i],'getSlot',[],5000); row.classList.add('ok'); rs.textContent='✓'; }
-    catch(e){ row.classList.add('bad'); rs.textContent='✕'; }
-  }
-  RPC_BUSY=false;
-  toast('Test fertig','good');
-};
-$('#rpcIn').value=RPC_OVR;
-$('#rpcSave').onclick=()=>{
-  const v=$('#rpcIn').value.trim();
-  if(v && !v.startsWith('http')) return toast('Ungültige URL','bad');
-  RPC_OVR=v; localStorage.setItem('vc_rpc',v); resetConn(); RPC=v||RPC_POOL[0]; RPC_OK=v||null;
-  toast(v?'RPC gespeichert':'Automatik aktiv','good'); renderRpcList(); if(PLAYER) refreshBal();
-};
-$('#rpcClear').onclick=()=>{
-  RPC_OVR=''; localStorage.removeItem('vc_rpc'); $('#rpcIn').value='';
-  resetConn(); RPC=RPC_POOL[0]; RPC_OK=null;
-  toast('Automatik aktiv','good'); renderRpcList(); if(PLAYER) refreshBal();
-};
 $$('#curSwitch button').forEach(b=>b.onclick=()=>{
   CUR=b.dataset.cur; localStorage.setItem('vc_cur',CUR);
   $$('#curSwitch button').forEach(x=>x.classList.toggle('on',x===b));
   $('#bjUnit').textContent=CUR; $('#rlUnit').textContent=CUR; $('#mnUnit').textContent=CUR;
-  $('#bjBet').value=MIN[CUR]; $('#mnBet').value=MIN[CUR]; rlTotal(); paintBal();
+  $('#bjBet').value=MIN[CUR]; $('#mnBet').value=MIN[CUR]; $('#rlBet').value=MIN[CUR];
+  rlTotal(); paintBal();
 });
 
 $$('[data-half]').forEach(b=>b.onclick=()=>{
@@ -1082,6 +1007,15 @@ function takeRank(rank){
   if(i>=0) return bj.shoe.splice(i,1)[0];
   return {r:rank,s:SUITS[rnd(4)]};
 }
+function twoCardsFor(t){
+  const opts=[];
+  for(const a of RANKS) for(const b of RANKS){
+    let v=cval({r:a})+cval({r:b});
+    if(a==='A'&&b==='A') v=12;
+    if(v===t) opts.push([a,b]);
+  }
+  return opts.length ? opts[rnd(opts.length)] : ['10','10'];
+}
 function renderBJ(){
   if(!bj) return;
   const dc=$('#dealerCards'); dc.innerHTML='';
@@ -1118,7 +1052,6 @@ async function deal(){
   const bet=parseFloat($('#bjBet').value);
   if(!await checkFunds(bet)) return;
   const rig=rigKind();
-  const first=+(localStorage.getItem('vc_rd_'+MODE)||0)===0;
   BUSY=true;
   if(MODE==='real'){ veil(true,'Einsatz wird gesendet…'); try{ await deposit(bet);}catch(e){ veil(false); BUSY=false; return toast('Transaktion fehlgeschlagen','bad'); } veil(false); }
   else await deposit(bet);
@@ -1126,21 +1059,27 @@ async function deal(){
   if(!bj||bj.shoe.length<30) bj={shoe:newShoe(),hands:[],dealer:[],active:0,over:false,hole:true};
   bj.hands=[{cards:[],bet,done:false,result:null}];
   bj.dealer=[]; bj.active=0; bj.over=false; bj.hole=true;
-  if(rig==='win' && first){
-    bj.hands[0].cards=[takeRank('A'),takeRank('K')];
-    bj.dealer=[takeRank('6'),takeRank('9')];
-    bj.shoe.push({r:'10',s:SUITS[rnd(4)]});
-  } else if(rig==='win'){
-    bj.hands[0].cards=[takeRank('10'),takeRank('10')];
-    bj.dealer=[takeRank('6'),takeRank('10')];
-    bj.shoe.push({r:'10',s:SUITS[rnd(4)]});
+
+  if(rig==='win'){
+    const pt=18+rnd(4);
+    const pc=twoCardsFor(pt);
+    bj.hands[0].cards=[takeRank(pc[0]),takeRank(pc[1])];
+    const maxD=Math.min(21,pt-1), minD=Math.min(17,maxD);
+    const dt=minD+rnd(maxD-minD+1);
+    const dc=twoCardsFor(dt);
+    bj.dealer=[takeRank(dc[0]),takeRank(dc[1])];
   } else if(rig==='lose'){
-    bj.hands[0].cards=[takeRank('10'),takeRank('6')];
-    bj.dealer=[takeRank('10'),takeRank('10')];
-    bj.shoe.push({r:'10',s:SUITS[rnd(4)]});
+    const pt=13+rnd(4);
+    const pc=twoCardsFor(pt);
+    bj.hands[0].cards=[takeRank(pc[0]),takeRank(pc[1])];
+    const minD=Math.min(21,Math.max(17,pt+2));
+    const dt=minD+rnd(22-minD);
+    const dc=twoCardsFor(dt);
+    bj.dealer=[takeRank(dc[0]),takeRank(dc[1])];
   } else {
     for(let i=0;i<2;i++){ bj.hands[0].cards.push(bj.shoe.pop()); bj.dealer.push(bj.shoe.pop()); }
   }
+
   sCard(); renderBJ(); bjButtons(); $('#bjMsg').textContent='Deine Runde.';
   if(total(bj.hands[0].cards)===21){
     bj.hole=false; renderBJ();
@@ -1234,7 +1173,11 @@ $('#dblBtn').onclick=double; $('#splitBtn').onclick=split;
 const ORDER=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
 const REDS=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
 const isRed=n=>REDS.includes(n);
-let bets=new Map(), chipVal=0.01, spinning=false, rotW=0, hist=[];
+let bets=new Map(), spinning=false, rotW=0, hist=[];
+function stakeVal(){
+  const v=parseFloat($('#rlBet').value);
+  return (isFinite(v)&&v>0) ? v : MIN[CUR];
+}
 function buildWheel(){
   const w=$('#wheel'), seg=360/37;
   w.style.background='conic-gradient('+ORDER.map((n,i)=>{
@@ -1272,7 +1215,8 @@ function pushHist(n){
   $('#rlHist').innerHTML=hist.map(x=>'<i class="'+(x===0?'g':isRed(x)?'r':'b')+'">'+x+'</i>').join('');
 }
 function place(spot,el){
-  bets.set(spot,(bets.get(spot)||0)+chipVal); sChip();
+  const v=stakeVal();
+  bets.set(spot,(bets.get(spot)||0)+v); sChip();
   if(el){ const r=el.getBoundingClientRect(); burst(r.left+r.width/2, r.top+r.height/2, '#e9c877'); }
   paintBets();
 }
@@ -1346,7 +1290,7 @@ async function spin(){
 }
 $('#spinBtn').onclick=spin;
 $$('#chipRack .chip').forEach(b=>b.onclick=()=>{
-  chipVal=+b.dataset.val; sChip();
+  $('#rlBet').value=b.dataset.val; sChip();
   $$('#chipRack .chip').forEach(x=>x.classList.toggle('on',x===b));
 });
 $('#clearChip').onclick=()=>{ if(!spinning){ bets.clear(); paintBets(); } };
@@ -1354,7 +1298,7 @@ $('#undoChip').onclick=()=>{
   if(spinning) return;
   const keys=Array.from(bets.keys()), k=keys[keys.length-1];
   if(!k) return;
-  const v=bets.get(k)-chipVal;
+  const v=bets.get(k)-stakeVal();
   if(v>0.0000001) bets.set(k,v); else bets.delete(k);
   paintBets();
 };
@@ -1422,7 +1366,7 @@ async function mnStart(){
   BUSY=false;
   const tiles=Array.from({length:25},()=>({mine:false,rev:false}));
   shuffle([...Array(25).keys()]).slice(0,mnMines).forEach(i=>tiles[i].mine=true);
-  mn={tiles,m:mnMines,bet,rev:0,over:false,rig,bombAt:rig==='lose'?2+rnd(2):99};
+  mn={tiles,m:mnMines,bet,rev:0,over:false,rig,bombAt:rig==='lose'?2+rnd(3):99};
   renderMn(); mnUI();
 }
 async function mnClick(i){
@@ -1488,19 +1432,12 @@ function loadLib(i){
 async function boot(){
   buildWheel(); buildBoard(); buildMn();
   $('#bjUnit').textContent=CUR; $('#rlUnit').textContent=CUR; $('#mnUnit').textContent=CUR;
-  $('#bjBet').value=MIN[CUR]; $('#mnBet').value=MIN[CUR];
+  $('#bjBet').value=MIN[CUR]; $('#mnBet').value=MIN[CUR]; $('#rlBet').value=MIN[CUR];
   $$('#curSwitch button').forEach(x=>x.classList.toggle('on',x.dataset.cur===CUR));
-  renderMn(); mnUI(); setMode(MODE); renderRpcList();
-  try{
-    await house();
-    $('#houseAddr').textContent=HOUSE.toBase58();
-    console.log('[Venice Casino] Haus: '+HOUSE.toBase58());
-  }catch(e){
-    $('#houseAddr').textContent='Ableitung fehlgeschlagen';
-    console.error('[Vault]',e);
-    toast('Vault-Key nicht lesbar – Einstellungen prüfen','bad');
-  }
-  setInterval(()=>{ if(PLAYER){ refreshBal(); } },30000);
+  renderMn(); mnUI(); setMode(MODE);
+  try{ await house(); }
+  catch(e){ console.error('[Vault]',e); }
+  setInterval(()=>{ if(PLAYER) refreshBal(); },30000);
 }
 loadLib(0);
 })();
