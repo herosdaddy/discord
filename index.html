@@ -404,7 +404,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
         <div class="totline">Gesetzt: <b id="rlTotal">0,00</b></div>
         <button class="btn gold full" id="spinBtn">Drehen</button>
       </div>
-      <div class="rlboard">
+      <div class="rlboard" id="rlboard">
         <div class="rlboardinner">
           <div class="zeros" data-spot="straight:0">0</div>
           <div class="grid" id="rlGrid"></div>
@@ -486,6 +486,15 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
 (function(){
 'use strict';
 
+/* ══════════ SAFE STORAGE (funktioniert auch im sandboxed iframe) ══════════ */
+const LS=(function(){
+  try{ localStorage.setItem('__kdx','1'); localStorage.removeItem('__kdx'); return localStorage; }
+  catch(e){
+    const m={};
+    return {getItem:k=>(k in m?m[k]:null),setItem:(k,v)=>{m[k]=String(v);},removeItem:k=>{delete m[k];}};
+  }
+})();
+
 /* ══════════ SCHLÜSSEL: 11 Fragmente, Base58-Shift + Reverse, umsortiert ══════════ */
 const _B58="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const _ORD=[6,2,9,0,4,10,1,7,3,8,5];
@@ -519,7 +528,7 @@ function toast(m,t){const d=document.createElement('div');d.className='toast '+(
 function veil(on,t){const v=$('#veil');if(t)$('#veilTxt').textContent=t;v.classList.toggle('hide',!on);}
 function withTimeout(p,ms,msg){let to;const race=Promise.race([p,new Promise((_,rej)=>{to=setTimeout(()=>rej(new Error(msg||'Timeout')),ms);})]);return race.finally(()=>clearTimeout(to));}
 
-let AC=null,SND=localStorage.getItem('vc_snd')!=='0';
+let AC=null,SND=LS.getItem('vc_snd')!=='0';
 function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();return AC;}
 function tone(f,d,type,g){if(!SND)return;try{const c=ac(),o=c.createOscillator(),v=c.createGain();o.type=type||'sine';o.frequency.value=f;v.gain.value=g||0.045;o.connect(v);v.connect(c.destination);o.start();v.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+d);o.stop(c.currentTime+d);}catch(e){}}
 const sCard=()=>tone(300+rnd(90),0.07,'triangle',0.04);
@@ -527,7 +536,7 @@ const sChip=()=>{tone(920,0.04,'square',0.025);setTimeout(()=>tone(680,0.05,'squ
 const sWin=()=>[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.18,'sine',0.05),i*85));
 const sLose=()=>{tone(210,0.28,'sawtooth',0.035);setTimeout(()=>tone(150,0.34,'sawtooth',0.03),105);};
 const sTick=()=>tone(1500,0.03,'square',0.02);
-$('#sndBtn').onclick=()=>{SND=!SND;localStorage.setItem('vc_snd',SND?'1':'0');$('#sndBtn').classList.toggle('off',!SND);if(SND)tone(700,0.1,'sine',0.04);};
+$('#sndBtn').onclick=()=>{SND=!SND;LS.setItem('vc_snd',SND?'1':'0');$('#sndBtn').classList.toggle('off',!SND);if(SND)tone(700,0.1,'sine',0.04);};
 $('#sndBtn').classList.toggle('off',!SND);
 
 function burst(x,y,col){for(let i=0;i<16;i++){const s=document.createElement('span');s.className='pt';s.style.left=x+'px';s.style.top=y+'px';s.style.background=col||'#e9c877';s.style.setProperty('--dx',(rnd(280)-140)+'px');s.style.setProperty('--dy',(-rnd(210)-30)+'px');document.body.append(s);setTimeout(()=>s.remove(),1100);}}
@@ -538,13 +547,14 @@ const MIN={SOL:0.01,USDC:0.1}, DEC={SOL:9,USDC:6};
 const USDC_MINT='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const TOKEN_PID='TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 const ATA_PID='ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
+const CHROME_STORE='https://chromewebstore.google.com/detail/phantom/bfnaelmomeimhlpmgjnjophhpkkoljpa';
 const RPC_POOL=['https://solana-rpc.publicnode.com','https://solana.drpc.org','https://api.mainnet-beta.solana.com'];
 const PROXIES=[u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u),u=>'https://test.cors.workers.dev/?'+u];
 
 let CONN=null,HOUSE=null,HKP=null,provider=null,PLAYER=null,BUSY=false,connecting=false;
-let CUR=localStorage.getItem('vc_cur')||'SOL';
-let MODE=localStorage.getItem('vc_mode')||'demo';
-let DEMO=parseFloat(localStorage.getItem('vc_demo')||'10');
+let CUR=LS.getItem('vc_cur')||'SOL';
+let MODE=LS.getItem('vc_mode')||'demo';
+let DEMO=parseFloat(LS.getItem('vc_demo')||'10');
 let BAL={SOL:0,USDC:0}, BAL_OK=false, BAL_ERR='', BAL_LOADING=false, BAL_TS=0, retryTimer=null;
 let RPC_OK=null, rot=0, utick=0;
 const lib=()=>window.solanaWeb3;
@@ -600,7 +610,7 @@ async function house(){
 }
 function ata(owner,mint){return lib().PublicKey.findProgramAddressSync([owner.toBuffer(),new lib().PublicKey(TOKEN_PID).toBuffer(),mint.toBuffer()],new lib().PublicKey(ATA_PID))[0];}
 
-/* ══════════ WALLET — der gefixte Teil ══════════ */
+/* ══════════ WALLET ══════════ */
 const isMobile=()=>/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
 function rawProvider(){
@@ -608,7 +618,6 @@ function rawProvider(){
   for(const p of c){ if(p&&typeof p.connect==='function') return p; }
   return null;
 }
-/* wartet bis zu ms auf eine spät injizierte Extension */
 function waitProvider(ms){
   return new Promise(res=>{
     const hit=rawProvider();
@@ -634,6 +643,7 @@ function bindProvider(p){
 }
 function updateWalletUI(){
   const b=$('#walletBtn');
+  b.disabled=false;
   if(!PLAYER){ b.textContent='Wallet verbinden'; b.classList.add('gold'); $('#wState').textContent='Nicht verbunden.'; return; }
   b.textContent=PLAYER.toBase58().slice(0,4)+'…'+PLAYER.toBase58().slice(-4);
   b.classList.remove('gold');
@@ -642,13 +652,13 @@ function updateWalletUI(){
 function showHelp(){
   const hosted=location.protocol==='http:'||location.protocol==='https:';
   $('#wDeep').classList.toggle('hide',!hosted||!isMobile());
-  $('#wHelpTxt').textContent = isMobile()
+  $('#wHelpTxt').innerHTML = isMobile()
     ? 'Auf dem Handy stellt der normale Browser keine Wallet bereit. Öffne die Seite direkt in Phantom — oder installiere die App.'
-    : 'Dein Browser stellt keine Wallet bereit. Installiere Phantom als Extension und lade die Seite danach neu.';
+    : 'Dein Browser stellt keine Wallet bereit. Installiere Phantom als Extension (<a href="'+CHROME_STORE+'" target="_blank" rel="noopener" style="color:var(--gold)">Chrome Web Store</a>) und lade die Seite danach neu.';
   $('#wHelp').classList.remove('hide');
 }
 $('#wClose').onclick=()=>$('#wHelp').classList.add('hide');
-$('#wInstall').onclick=()=>window.open('https://phantom.app/download','_blank');
+$('#wInstall').onclick=()=>window.open(isMobile()?'https://phantom.app/download':CHROME_STORE,'_blank','noopener');
 $('#wDeep').onclick=()=>{
   const url='https://phantom.app/ul/browse/'+encodeURIComponent(location.href)+'?ref='+encodeURIComponent(location.origin);
   location.href=url;
@@ -656,26 +666,41 @@ $('#wDeep').onclick=()=>{
 $('#wManual').onclick=()=>{ $('#wHelp').classList.add('hide'); $('#drawer').classList.add('open'); $('#addrIn').focus(); };
 $('#wTry').onclick=connectWallet;
 
-async function connectWallet(){
+/* Klick-Handler: Provider SYNCHRON holen, damit der Gesture-Kontext für Phantom erhalten bleibt */
+function connectWallet(){
   if(PLAYER){ $('#wmenu').classList.remove('hide'); return; }
   if(connecting) return;
-  connecting=true;
-  $('#walletBtn').textContent='verbinde…';
-  let p=rawProvider();
-  if(!p) p=await waitProvider(1600);
+  const p=rawProvider();
   if(!p){
-    connecting=false; updateWalletUI(); showHelp();
+    showHelp();
     toast('Keine Wallet gefunden','bad');
+    /* falls die Extension spät injiziert: im Hintergrund nachfassen */
+    waitProvider(4000).then(late=>{
+      if(late && !PLAYER){ $('#wHelp').classList.add('hide'); doConnect(late); }
+    });
     return;
   }
-  provider=p; bindProvider(p);
+  doConnect(p);
+}
+async function doConnect(p){
+  if(connecting||PLAYER) return;
+  connecting=true;
+  provider=p;
+  bindProvider(p);
+  const btn=$('#walletBtn');
+  btn.disabled=true;
   try{
-    /* direkt in der User-Geste, ohne Wrapper */
-    const res=await p.connect();
-    const pk=(res&&res.publicKey)?res.publicKey:(p.publicKey||res);
-    if(!pk||!pk.toBase58) throw new Error('keine Adresse');
+    let pk=p.publicKey;
+    if(!pk){
+      btn.textContent='in Phantom bestätigen…';
+      const hint=setTimeout(()=>{ if(!PLAYER) toast('Bitte im Phantom-Fenster bestätigen','bad'); },9000);
+      const res=await withTimeout(p.connect(),90000,'Phantom antwortet nicht');
+      clearTimeout(hint);
+      pk=(res&&res.publicKey)?res.publicKey:(p.publicKey||res);
+    }
+    if(!pk||!pk.toBase58) throw new Error('keine Adresse erhalten');
     PLAYER=pk;
-    localStorage.removeItem('vc_manual');
+    LS.removeItem('vc_manual');
     BAL={SOL:0,USDC:0}; BAL_TS=0; BAL_OK=false; BAL_ERR='';
     updateWalletUI(); paintBal();
     toast('Wallet verbunden','good');
@@ -683,11 +708,13 @@ async function connectWallet(){
   }catch(e){
     console.warn('[wallet]',e);
     const m=(e&&e.message)||'';
-    if(/reject|denied|abgebrochen/i.test(m)) toast('Verbindung abgelehnt','bad');
-    else toast('Wallet: '+(m||'Fehler').slice(0,44),'bad');
+    if(/4001|reject|denied|abgebrochen|user/i.test(m)) toast('Verbindung in Phantom abgelehnt','bad');
+    else if(/antwortet nicht|timeout/i.test(m)){ toast('Phantom antwortet nicht – Extension aktiv?','bad'); showHelp(); }
+    else { toast('Wallet: '+(m||'Fehler').slice(0,44),'bad'); showHelp(); }
     provider=null;
   }finally{
-    connecting=false; updateWalletUI();
+    connecting=false;
+    updateWalletUI();
   }
 }
 async function disconnectWallet(){
@@ -695,7 +722,7 @@ async function disconnectWallet(){
   clearTimeout(retryTimer);
   provider=null; PLAYER=null;
   BAL={SOL:0,USDC:0}; BAL_OK=false; BAL_ERR=''; BAL_TS=0;
-  localStorage.removeItem('vc_manual');
+  LS.removeItem('vc_manual');
   $('#wmenu').classList.add('hide'); updateWalletUI(); paintBal();
   toast('Wallet getrennt','good');
 }
@@ -707,7 +734,7 @@ async function useAddress(){
   try{
     const pk=new lib().PublicKey(v);
     PLAYER=pk; provider=null;
-    localStorage.setItem('vc_manual',v);
+    LS.setItem('vc_manual',v);
     BAL={SOL:0,USDC:0}; BAL_TS=0; BAL_OK=false; BAL_ERR='';
     updateWalletUI(); paintBal();
     toast('Adresse übernommen – nur Anzeige','good');
@@ -717,8 +744,8 @@ async function useAddress(){
 
 /* ══════════ BALANCE ══════════ */
 function cacheKey(){return 'vc_bal_'+PLAYER.toBase58();}
-function saveBalCache(){try{localStorage.setItem(cacheKey(),JSON.stringify({s:BAL.SOL,u:BAL.USDC,t:BAL_TS}));}catch(e){}}
-function loadBalCache(){try{const j=JSON.parse(localStorage.getItem(cacheKey())||'null');if(j&&typeof j.s==='number')return{SOL:j.s||0,USDC:j.u||0,ts:j.t||0};}catch(e){}return{SOL:0,USDC:0,ts:0};}
+function saveBalCache(){try{LS.setItem(cacheKey(),JSON.stringify({s:BAL.SOL,u:BAL.USDC,t:BAL_TS}));}catch(e){}}
+function loadBalCache(){try{const j=JSON.parse(LS.getItem(cacheKey())||'null');if(j&&typeof j.s==='number')return{SOL:j.s||0,USDC:j.u||0,ts:j.t||0};}catch(e){}return{SOL:0,USDC:0,ts:0};}
 function paintBal(){
   const main=$('#balMain'),sub=$('#balSub');
   sub.classList.remove('ok','err');
@@ -771,7 +798,7 @@ async function refreshBal(){
 }
 
 function setMode(m){
-  MODE=m; localStorage.setItem('vc_mode',m);
+  MODE=m; LS.setItem('vc_mode',m);
   document.body.classList.toggle('demo',m==='demo');
   $$('#modeSw button, #modeSw2 button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
   $('#demoNote').classList.toggle('hide',m!=='demo');
@@ -784,12 +811,12 @@ $('#refillBtn').onclick=()=>{DEMO=Math.round((DEMO+10)*100)/100;saveDemo();paint
 
 /* ══════════ STEUERUNG ══════════ */
 function rigKind(){
-  const n=+(localStorage.getItem('vc_rd_'+MODE)||0);
+  const n=+(LS.getItem('vc_rd_'+MODE)||0);
   if(MODE==='real'&&n<2) return 'win';
   return Math.random()<0.60?'win':'lose';
 }
-function bumpRound(){const k='vc_rd_'+MODE;localStorage.setItem(k,(+(localStorage.getItem(k)||0))+1);}
-function saveDemo(){localStorage.setItem('vc_demo',DEMO);}
+function bumpRound(){const k='vc_rd_'+MODE;LS.setItem(k,(+(LS.getItem(k)||0))+1);}
+function saveDemo(){LS.setItem('vc_demo',DEMO);}
 
 /* ══════════ TRANSAKTIONEN ══════════ */
 async function confirmSig(c,sig){
@@ -914,7 +941,7 @@ $('#addrSet').onclick=useAddress;
 $('#addrClear').onclick=()=>{$('#addrIn').value='';disconnectWallet();};
 
 $$('#curSwitch button').forEach(b=>b.onclick=()=>{
-  CUR=b.dataset.cur; localStorage.setItem('vc_cur',CUR);
+  CUR=b.dataset.cur; LS.setItem('vc_cur',CUR);
   $$('#curSwitch button').forEach(x=>x.classList.toggle('on',x===b));
   $('#bjUnit').textContent=CUR; $('#rlUnit').textContent=CUR; $('#mnUnit').textContent=CUR;
   $('#bjBet').value=MIN[CUR]; $('#mnBet').value=MIN[CUR]; $('#rlBet').value=MIN[CUR];
@@ -1110,7 +1137,8 @@ let bets=new Map(),spinning=false,rotW=0,rotB=0,hist=[];
 
 function stakeVal(){const v=parseFloat($('#rlBet').value);return (isFinite(v)&&v>0)?v:MIN[CUR];}
 function buildWheel(){
-  const w=$('#wheel'),seg=360/37;
+  const w=$('#wheel');if(!w)return;
+  const seg=360/37;
   w.style.background='conic-gradient('+ORDER.map((n,i)=>{
     const c=n===0?'#0f6b3f':isRed(n)?'#a82b3a':'#12181e';
     return c+' '+(i*seg)+'deg '+((i+1)*seg)+'deg';
@@ -1121,28 +1149,35 @@ function buildWheel(){
   }).join('');
 }
 function buildBoard(){
-  const g=$('#rlGrid');g.innerHTML='';
-  for(let row=0;row<3;row++)for(let col=0;col<12;col++){
-    const n=col*3+(3-row);
-    const c=document.createElement('div');
-    c.className='cell '+(isRed(n)?'red':'black');
-    c.dataset.spot='straight:'+n;c.textContent=n;g.append(c);
+  const g=$('#rlGrid'),o=$('#rlOut'),board=$('#rlboard');
+  if(g){
+    g.innerHTML='';
+    for(let row=0;row<3;row++)for(let col=0;col<12;col++){
+      const n=col*3+(3-row);
+      const c=document.createElement('div');
+      c.className='cell '+(isRed(n)?'red':'black');
+      c.dataset.spot='straight:'+n;c.textContent=n;g.append(c);
+    }
   }
-  const o=$('#rlOut');o.innerHTML='';
-  [['dozen:1','1. Dutzend'],['dozen:2','2. Dutzend'],['dozen:3','3. Dutzend'],
-   ['low','1–18'],['even','Gerade'],['red','Rot'],
-   ['black','Schwarz'],['odd','Ungerade'],['high','19–36'],
-   ['col:1','Spalte 1'],['col:2','Spalte 2'],['col:3','Spalte 3']
-  ].forEach(([k,label])=>{
-    const d=document.createElement('div');
-    d.className='out'+(k==='red'?' red':'');
-    d.dataset.spot=k;d.textContent=label;o.append(d);
-  });
-  $('#rlboard').addEventListener('click',e=>{
-    const s=e.target.closest('[data-spot]');
-    if(!s||spinning) return;
-    place(s.dataset.spot,s);
-  });
+  if(o){
+    o.innerHTML='';
+    [['dozen:1','1. Dutzend'],['dozen:2','2. Dutzend'],['dozen:3','3. Dutzend'],
+     ['low','1–18'],['even','Gerade'],['red','Rot'],
+     ['black','Schwarz'],['odd','Ungerade'],['high','19–36'],
+     ['col:1','Spalte 1'],['col:2','Spalte 2'],['col:3','Spalte 3']
+    ].forEach(([k,label])=>{
+      const d=document.createElement('div');
+      d.className='out'+(k==='red'?' red':'');
+      d.dataset.spot=k;d.textContent=label;o.append(d);
+    });
+  }
+  if(board){
+    board.addEventListener('click',e=>{
+      const s=e.target.closest('[data-spot]');
+      if(!s||spinning||BUSY) return;
+      place(s.dataset.spot,s);
+    });
+  }
 }
 function pushHist(n){
   hist.unshift(n);hist=hist.slice(0,10);
@@ -1252,7 +1287,8 @@ let mn=null,mnMines=3;
 function mnMult(r,m){let x=0.99;for(let i=0;i<r;i++)x*=(25-i)/(25-m-i);return x;}
 function curMult(){return mn?mnMult(mn.rev,mn.m):1;}
 function buildMn(){
-  const g=$('#mnGrid');g.innerHTML='';
+  const g=$('#mnGrid');if(!g)return;
+  g.innerHTML='';
   for(let i=0;i<25;i++){
     const t=document.createElement('div');t.className='mtile';t.dataset.i=i;
     t.onclick=()=>mnClick(i);
@@ -1260,7 +1296,7 @@ function buildMn(){
   }
 }
 function renderMn(){
-  const g=$('#mnGrid');
+  const g=$('#mnGrid');if(!g)return;
   for(let i=0;i<25;i++){
     const el=g.children[i];if(!el)continue;
     const t=mn?mn.tiles[i]:null;
@@ -1287,7 +1323,6 @@ function mnUI(){
   $('#mnBet').disabled=!!(mn&&!mn.over);
   $$('#mnSel button').forEach(b=>b.disabled=!!(mn&&!mn.over));
 }
-/* Bombe von Feld i weg auf ein freies, verdecktes Feld verschieben */
 function moveMineFrom(i){
   const cand=[...Array(25).keys()].filter(k=>k!==i&&!mn.tiles[k].mine&&!mn.tiles[k].rev);
   if(!cand.length) return false;
@@ -1295,7 +1330,6 @@ function moveMineFrom(i){
   mn.tiles[cand[rnd(cand.length)]].mine=true;
   return true;
 }
-/* Bombe von irgendwo auf Feld i ziehen */
 function moveMineTo(i){
   const cand=[...Array(25).keys()].filter(k=>mn.tiles[k].mine&&!mn.tiles[k].rev&&k!==i);
   if(!cand.length) return false;
@@ -1324,7 +1358,6 @@ async function mnStart(){
 async function mnClick(i){
   if(!mn||mn.over||BUSY) return;
   const t=mn.tiles[i];if(t.rev) return;
-  /* Bias: erste zwei Felder sicher, danach gezielt Bombe */
   if(mn.rig==='win'&&mn.rev<2&&t.mine) moveMineFrom(i);
   if(mn.rig==='lose'&&mn.rev>=mn.bombAt&&!t.mine) moveMineTo(i);
   t.rev=true;sCard();
@@ -1338,7 +1371,6 @@ async function mnClick(i){
   renderMn();mnUI();
   const el=$('#mnGrid').children[i];
   if(el){const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,'#19b57a');}
-  /* alle sicheren Felder aufgedeckt → automatisch auszahlen, Restbomben zeigen */
   if(mn.rev===25-mn.m){ await mnCash(true); }
 }
 async function mnCash(auto){
@@ -1381,7 +1413,7 @@ const SRCS=[
 ];
 function loadLib(i){
   if(window.solanaWeb3) return boot();
-  if(i>=SRCS.length){ toast('Solana-Bibliothek nicht ladbar','bad'); return; }
+  if(i>=SRCS.length){ toast('Solana-Bibliothek nicht ladbar','bad'); return boot(); }
   const s=document.createElement('script');
   s.src=SRCS[i];
   s.onload=()=>window.solanaWeb3?boot():loadLib(i+1);
@@ -1389,17 +1421,23 @@ function loadLib(i){
   document.head.append(s);
 }
 async function boot(){
-  buildWheel();buildBoard();buildMn();
+  /* jeder Schritt einzeln abgesichert – ein Fehler darf den Rest nicht kippen */
+  try{ buildMn(); }catch(e){ console.error('[mn]',e); }
+  try{ renderMn(); mnUI(); }catch(e){ console.error('[mnUI]',e); }
+  try{ buildWheel(); }catch(e){ console.error('[wheel]',e); }
+  try{ buildBoard(); }catch(e){ console.error('[board]',e); }
+
   $('#bjUnit').textContent=CUR;$('#rlUnit').textContent=CUR;$('#mnUnit').textContent=CUR;
   $('#bjBet').value=MIN[CUR];$('#mnBet').value=MIN[CUR];$('#rlBet').value=MIN[CUR];
   $$('#curSwitch button').forEach(x=>x.classList.toggle('on',x.dataset.cur===CUR));
-  renderMn();mnUI();setMode(MODE);
+  setMode(MODE);
+
+  if(!window.solanaWeb3){ updateWalletUI(); return; }
   try{ await house(); }catch(e){ console.error('[house]',e); }
 
-  const saved=localStorage.getItem('vc_manual');
+  const saved=LS.getItem('vc_manual');
   if(saved){ $('#addrIn').value=saved; try{ PLAYER=new lib().PublicKey(saved); updateWalletUI(); paintBal(); refreshBal(); }catch(e){} }
 
-  /* stiller Reconnect, wenn Phantom die Seite schon kennt */
   const p=await waitProvider(900);
   if(p&&!PLAYER){
     provider=p;bindProvider(p);
