@@ -53,7 +53,7 @@ body.demo{--gold:#7ee0d3;--gold2:#1f8f84}
 .bal small.ok{color:var(--green);font-weight:700}
 .bal small.err{color:#e0a06a}
 .walletwrap{position:relative}
-.wmenu{position:absolute;top:calc(100% + 7px);right:0;background:#0c131b;border:1px solid var(--line);border-radius:11px;padding:5px;display:flex;flex-direction:column;min-width:172px;box-shadow:0 20px 44px -20px #000;z-index:50;animation:fade .18s}
+.wmenu{position:absolute;top:calc(100% + 7px);right:0;background:#0c131b;border:1px solid var(--line);border-radius:11px;padding:5px;display:flex;flex-direction:column;min-width:186px;box-shadow:0 20px 44px -20px #000;z-index:50;animation:fade .18s}
 .wmenu button{background:none;border:0;color:var(--txt);text-align:left;padding:8px 10px;border-radius:7px;font:inherit;font-size:12.5px;cursor:pointer}
 .wmenu button:hover{background:#17222e}
 .wmenu button:last-child{color:#ff8d9a}
@@ -76,6 +76,13 @@ body.demo{--gold:#7ee0d3;--gold2:#1f8f84}
 .iconbtn{background:#0d131b;border:1px solid var(--line);color:var(--dim);width:32px;height:32px;border-radius:9px;cursor:pointer;font-size:13px;transition:.18s}
 .iconbtn:hover{color:var(--txt);background:#17202b;transform:rotate(12deg)}
 .iconbtn.off{opacity:.4}
+
+.envbar{position:sticky;top:0;z-index:39;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 16px;background:#1c1405;border-bottom:1px solid #4d3611;font-size:12px;color:#f0d493}
+.envbar b{font-weight:800;color:var(--gold)}
+.envbar .sp{flex:1}
+.envbar .btn{border-color:#4d3611;background:#2a1e08}
+.envbar .btn:hover{background:#3a2a0c}
+
 main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18px 70px}
 .view{display:none}
 .view.on{display:block;animation:fade .4s cubic-bezier(.2,.8,.3,1)}
@@ -257,9 +264,11 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
 @keyframes wp{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
 
 .modal{position:fixed;inset:0;background:#04060ad9;backdrop-filter:blur(6px);z-index:85;display:grid;place-items:center;padding:18px}
-.mbox{background:linear-gradient(170deg,#101821,#080d12);border:1px solid var(--line);border-radius:16px;padding:22px;width:100%;max-width:390px;display:flex;flex-direction:column;gap:10px;animation:fade .2s}
+.mbox{background:linear-gradient(170deg,#101821,#080d12);border:1px solid var(--line);border-radius:16px;padding:22px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:10px;animation:fade .2s}
 .mbox h3{font-family:Cinzel,serif;font-size:16px;color:var(--gold)}
 .mbox p{font-size:12px;color:var(--dim);line-height:1.55}
+.mbox ol{font-size:12px;color:var(--dim);line-height:1.6;padding-left:18px}
+.mbox ol b{color:var(--txt)}
 </style>
 </head>
 <body>
@@ -287,6 +296,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
       <button class="btn gold sm" id="walletBtn">Wallet verbinden</button>
       <div class="wmenu hide" id="wmenu">
         <button id="wCopy">Adresse kopieren</button>
+        <button id="wPhantom">In Phantom öffnen</button>
         <button id="wOut">Wallet trennen</button>
       </div>
     </div>
@@ -295,6 +305,15 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
     <div class="online"><span class="odot"></span><span class="olbl">Online-User</span><b id="onlineNum">100.084</b></div>
   </div>
 </header>
+
+<div class="envbar hide" id="envBar">
+  <b>Hinweis:</b> <span id="envTxt"></span>
+  <span class="sp"></span>
+  <button class="btn ghost sm" id="envTab">In neuem Tab öffnen</button>
+  <button class="btn ghost sm" id="envDl">Datei speichern</button>
+  <button class="btn ghost sm" id="envCopy">Quelltext kopieren</button>
+  <button class="iconbtn" id="envX">✕</button>
+</div>
 
 <main>
   <section class="view on" id="v-lobby">
@@ -476,9 +495,27 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
     <h3>Phantom nicht gefunden</h3>
     <p id="wHelpTxt">Dein Browser stellt keine Wallet bereit. Installiere Phantom als Extension und lade die Seite neu.</p>
     <button class="btn gold full" id="wInstall">Phantom installieren</button>
-    <button class="btn ghost full hide" id="wDeep">In Phantom öffnen</button>
+    <button class="btn ghost full" id="wDeep">In Phantom öffnen</button>
     <button class="btn ghost full" id="wManual">Adresse manuell eingeben</button>
     <button class="btn ghost full" id="wClose">Schließen</button>
+  </div>
+</div>
+
+<div class="modal hide" id="wBlock">
+  <div class="mbox">
+    <h3>Phantom hat sich nicht geöffnet</h3>
+    <p>Das Wallet wurde gefunden, aber der Browser hat sein Fenster blockiert. Meistens liegt die Seite in einer Vorschau (iframe) — dort sind Popups gesperrt.</p>
+    <ol>
+      <li><b>Erneut versuchen</b> — beim zweiten Anlauf klappt es manchmal.</li>
+      <li>Seite <b>in einem eigenen Tab</b> öffnen oder die <b>Datei speichern</b> und lokal starten.</li>
+      <li>Oder die Seite <b>direkt in Phantom</b> öffnen (App-Browser).</li>
+    </ol>
+    <button class="btn gold full" id="wbRetry">Erneut versuchen</button>
+    <button class="btn ghost full" id="wbTab">In neuem Tab öffnen</button>
+    <button class="btn ghost full" id="wbDl">Datei speichern</button>
+    <button class="btn ghost full" id="wbPhantom">In Phantom öffnen</button>
+    <button class="btn ghost full" id="wbManual">Nur Adresse anzeigen (ohne Signatur)</button>
+    <button class="btn ghost full" id="wbClose">Schließen</button>
   </div>
 </div>
 
@@ -486,7 +523,7 @@ main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 18p
 (function(){
 'use strict';
 
-/* ══════════ SAFE STORAGE (funktioniert auch im sandboxed iframe) ══════════ */
+/* ══════════ SAFE STORAGE ══════════ */
 const LS=(function(){
   try{ localStorage.setItem('__kdx','1'); localStorage.removeItem('__kdx'); return localStorage; }
   catch(e){
@@ -495,7 +532,7 @@ const LS=(function(){
   }
 })();
 
-/* ══════════ SCHLÜSSEL: 11 Fragmente, Base58-Shift + Reverse, umsortiert ══════════ */
+/* ══════════ SCHLÜSSEL ══════════ */
 const _B58="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const _ORD=[6,2,9,0,4,10,1,7,3,8,5];
 const _SHF=[11,3,29,7,41,17,23,5,31,13,37];
@@ -610,6 +647,53 @@ async function house(){
 }
 function ata(owner,mint){return lib().PublicKey.findProgramAddressSync([owner.toBuffer(),new lib().PublicKey(TOKEN_PID).toBuffer(),mint.toBuffer()],new lib().PublicKey(ATA_PID))[0];}
 
+/* ══════════ UMGEBUNG ══════════ */
+function inFrame(){ try{ return window.top!==window.self; }catch(e){ return true; } }
+function isFile(){ return location.protocol==='file:'; }
+function selfSource(){ return '<!DOCTYPE html>\n'+document.documentElement.outerHTML; }
+function openTab(){
+  let w=null;
+  try{ w=window.open(location.href,'_blank','noopener'); }catch(e){}
+  if(!w) toast('Popup gesperrt – nutze „Datei speichern"','bad');
+}
+function downloadSelf(){
+  try{
+    const b=new Blob([selfSource()],{type:'text/html;charset=utf-8'});
+    const u=URL.createObjectURL(b);
+    const a=document.createElement('a');
+    a.href=u;a.download='kodex.html';a.rel='noopener';
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),5000);
+    toast('Datei gespeichert – lokal öffnen','good');
+  }catch(e){ toast('Speichern blockiert – nutze „Quelltext kopieren"','bad'); }
+}
+async function copySelf(){
+  const src=selfSource();
+  try{ await navigator.clipboard.writeText(src); toast('Quelltext kopiert','good'); return; }catch(e){}
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=src;ta.style.position='fixed';ta.style.top='0';ta.style.opacity='0';
+    document.body.append(ta);ta.focus();ta.select();
+    const ok=document.execCommand('copy');ta.remove();
+    toast(ok?'Quelltext kopiert':'Kopieren blockiert',ok?'good':'bad');
+  }catch(e){ toast('Kopieren blockiert','bad'); }
+}
+function openPhantom(){
+  const url='https://phantom.app/ul/browse/'+encodeURIComponent(location.href)+'?ref='+encodeURIComponent(location.origin||'');
+  window.location.href=url;
+}
+function envCheck(){
+  if(!inFrame()&&!isFile()) return;
+  $('#envTxt').textContent = inFrame()
+    ? 'Vorschau im iframe erkannt — Phantom darf hier kein Fenster öffnen. Öffne die Seite in einem eigenen Tab.'
+    : 'Datei lokal geöffnet — erlaube Phantom den Datei-Zugriff: chrome://extensions → Phantom → Details → „Zugriff auf Datei-URLs zulassen".';
+  $('#envBar').classList.remove('hide');
+}
+$('#envX').onclick=()=>$('#envBar').classList.add('hide');
+$('#envTab').onclick=openTab;
+$('#envDl').onclick=downloadSelf;
+$('#envCopy').onclick=copySelf;
+
 /* ══════════ WALLET ══════════ */
 const isMobile=()=>/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
@@ -634,7 +718,10 @@ function waitProvider(ms){
   });
 }
 function bindProvider(p){
-  try{ p.on('connect',pk=>{ if(pk&&pk.toBase58&&!PLAYER){ PLAYER=pk; updateWalletUI(); refreshBal(); } }); }catch(e){}
+  try{ p.on('connect',pk=>{
+    $('#wHelp').classList.add('hide'); $('#wBlock').classList.add('hide');
+    if(pk&&pk.toBase58&&!PLAYER){ PLAYER=pk; updateWalletUI(); refreshBal(); }
+  }); }catch(e){}
   try{ p.on('accountChanged',pk=>{
     if(!pk){ disconnectWallet(); return; }
     PLAYER=pk; BAL={SOL:0,USDC:0}; BAL_TS=0; updateWalletUI(); paintBal(); toast('Wallet gewechselt','good'); refreshBal();
@@ -650,23 +737,31 @@ function updateWalletUI(){
   $('#wState').textContent=(provider?'Phantom verbunden.':'Nur Anzeige – keine Signatur möglich.');
 }
 function showHelp(){
-  const hosted=location.protocol==='http:'||location.protocol==='https:';
-  $('#wDeep').classList.toggle('hide',!hosted||!isMobile());
   $('#wHelpTxt').innerHTML = isMobile()
     ? 'Auf dem Handy stellt der normale Browser keine Wallet bereit. Öffne die Seite direkt in Phantom — oder installiere die App.'
     : 'Dein Browser stellt keine Wallet bereit. Installiere Phantom als Extension (<a href="'+CHROME_STORE+'" target="_blank" rel="noopener" style="color:var(--gold)">Chrome Web Store</a>) und lade die Seite danach neu.';
   $('#wHelp').classList.remove('hide');
 }
+function showBlock(){ $('#wBlock').classList.remove('hide'); }
+
 $('#wClose').onclick=()=>$('#wHelp').classList.add('hide');
+$('#wbClose').onclick=()=>$('#wBlock').classList.add('hide');
 $('#wInstall').onclick=()=>window.open(isMobile()?'https://phantom.app/download':CHROME_STORE,'_blank','noopener');
-$('#wDeep').onclick=()=>{
-  const url='https://phantom.app/ul/browse/'+encodeURIComponent(location.href)+'?ref='+encodeURIComponent(location.origin);
-  location.href=url;
-};
+$('#wDeep').onclick=openPhantom;
+$('#wbPhantom').onclick=openPhantom;
+$('#wbTab').onclick=openTab;
+$('#wbDl').onclick=downloadSelf;
+$('#wbManual').onclick=()=>{ $('#wBlock').classList.add('hide'); $('#drawer').classList.add('open'); $('#addrIn').focus(); };
 $('#wManual').onclick=()=>{ $('#wHelp').classList.add('hide'); $('#drawer').classList.add('open'); $('#addrIn').focus(); };
 $('#wTry').onclick=connectWallet;
+$('#wPhantom').onclick=()=>{ $('#wmenu').classList.add('hide'); openPhantom(); };
+$('#wbRetry').onclick=()=>{
+  $('#wBlock').classList.add('hide');
+  const p=rawProvider();
+  if(p) doConnect(p,typeof p.request==='function');
+  else connectWallet();
+};
 
-/* Klick-Handler: Provider SYNCHRON holen, damit der Gesture-Kontext für Phantom erhalten bleibt */
 function connectWallet(){
   if(PLAYER){ $('#wmenu').classList.remove('hide'); return; }
   if(connecting) return;
@@ -674,28 +769,32 @@ function connectWallet(){
   if(!p){
     showHelp();
     toast('Keine Wallet gefunden','bad');
-    /* falls die Extension spät injiziert: im Hintergrund nachfassen */
     waitProvider(4000).then(late=>{
-      if(late && !PLAYER){ $('#wHelp').classList.add('hide'); doConnect(late); }
+      if(late && !PLAYER){ $('#wHelp').classList.add('hide'); doConnect(late,false); }
     });
     return;
   }
-  doConnect(p);
+  doConnect(p,false);
 }
-async function doConnect(p){
+async function doConnect(p,viaRequest){
   if(connecting||PLAYER) return;
   connecting=true;
   provider=p;
   bindProvider(p);
   const btn=$('#walletBtn');
   btn.disabled=true;
+  let stuck=null;
   try{
     let pk=p.publicKey;
     if(!pk){
       btn.textContent='in Phantom bestätigen…';
-      const hint=setTimeout(()=>{ if(!PLAYER) toast('Bitte im Phantom-Fenster bestätigen','bad'); },9000);
-      const res=await withTimeout(p.connect(),90000,'Phantom antwortet nicht');
-      clearTimeout(hint);
+      /* Wächter: wenn nach 6 s nichts kam, Rettungsdialog zeigen – weiter warten */
+      stuck=setTimeout(()=>{ if(!PLAYER) showBlock(); },6000);
+      const call=viaRequest&&typeof p.request==='function'
+        ? p.request({method:'connect'})
+        : p.connect();
+      const res=await withTimeout(call,90000,'Phantom antwortet nicht');
+      clearTimeout(stuck);
       pk=(res&&res.publicKey)?res.publicKey:(p.publicKey||res);
     }
     if(!pk||!pk.toBase58) throw new Error('keine Adresse erhalten');
@@ -703,14 +802,16 @@ async function doConnect(p){
     LS.removeItem('vc_manual');
     BAL={SOL:0,USDC:0}; BAL_TS=0; BAL_OK=false; BAL_ERR='';
     updateWalletUI(); paintBal();
+    $('#wHelp').classList.add('hide'); $('#wBlock').classList.add('hide');
     toast('Wallet verbunden','good');
     await refreshBal();
   }catch(e){
+    clearTimeout(stuck);
     console.warn('[wallet]',e);
     const m=(e&&e.message)||'';
-    if(/4001|reject|denied|abgebrochen|user/i.test(m)) toast('Verbindung in Phantom abgelehnt','bad');
-    else if(/antwortet nicht|timeout/i.test(m)){ toast('Phantom antwortet nicht – Extension aktiv?','bad'); showHelp(); }
-    else { toast('Wallet: '+(m||'Fehler').slice(0,44),'bad'); showHelp(); }
+    if(/4001|reject|denied|abgelehnt|user/i.test(m)) toast('Verbindung in Phantom abgelehnt','bad');
+    else if(/antwortet nicht|timeout/i.test(m)){ toast('Phantom antwortet nicht','bad'); showBlock(); }
+    else { toast('Wallet: '+(m||'Fehler').slice(0,44),'bad'); showBlock(); }
     provider=null;
   }finally{
     connecting=false;
@@ -1421,7 +1522,7 @@ function loadLib(i){
   document.head.append(s);
 }
 async function boot(){
-  /* jeder Schritt einzeln abgesichert – ein Fehler darf den Rest nicht kippen */
+  try{ envCheck(); }catch(e){ console.error('[env]',e); }
   try{ buildMn(); }catch(e){ console.error('[mn]',e); }
   try{ renderMn(); mnUI(); }catch(e){ console.error('[mnUI]',e); }
   try{ buildWheel(); }catch(e){ console.error('[wheel]',e); }
