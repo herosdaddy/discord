@@ -1,0 +1,47 @@
+
+<div id="app">
+  <canvas id="game"></canvas>
+  <div class="vignette"></div>
+
+  <div class="top">
+    <div class="brand">SNAKE<span>RUMBLE</span></div>
+    <div class="stat"><b id="lenVal">10</b><i>LENGTH</i><u id="killVal">Kills 0</u></div>
+  </div>
+
+  <div class="mini"><canvas id="mini" width="176" height="176"></canvas></div>
+
+  <div class="right">
+    <button class="btn primary" id="connectBtn">Phantom verbinden</button>
+    <button class="btn ghost" id="evmBtn" hidden="">MetaMask verbinden</button>
+    <button class="btn ghost" id="btcBtn" hidden="">Bitcoin-Wallet verbinden</button>
+
+    <div class="card bal" id="balCard">
+      <div class="lbl"><span id="balLbl">Guthaben</span><em id="balState"></em></div>
+      <div class="tot" id="tot">0,00 €</div>
+      <div class="row"><span>◎ SOL</span><b id="vSol">0,00 €</b></div>
+      <div class="row"><span>Ξ ETH</span><b id="vEth">0,00 €</b></div>
+      <div class="row"><span>₿ BTC</span><b id="vBtc">0,00 €</b></div>
+    </div>
+
+    <div class="card board">
+      <div class="lbl">Rangliste</div>
+      <ol id="board"></ol>
+    </div>
+  </div>
+
+  <div class="left card">
+    <div class="lbl">Einsatz</div>
+    <div class="amt"><span id="betVal">0,05</span><small>SOL · <span id="betEur">7,50 €</span></small></div>
+    <input type="range" id="bet" min="1" max="100" value="5">
+    <div class="quick"><button data-b="1">0,01</button><button data-b="5">0,05</button><button data-b="20">0,20</button><button data-b="50">0,50</button></div>
+    <div class="beute"><span>Beute</span><b id="loot">0,00 €</b></div>
+    <button class="btn primary" id="startBtn" style="padding:8px;font-size:11px">Spiel starten</button>
+  </div>
+
+  <div class="pill" id="pill">Klicke zum Weiterspielen</div>
+  <div class="toast" id="toast"></div>
+  <div class="chip" id="chip">Demo-Modus</div>
+</div>
+
+
+
